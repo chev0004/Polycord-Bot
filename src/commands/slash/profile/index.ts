@@ -1,5 +1,6 @@
 import {
   ActionRowBuilder,
+  AttachmentBuilder,
   ButtonBuilder,
   ButtonStyle,
   MessageFlags,
@@ -42,10 +43,10 @@ export default createCommand(
       console.error("Card fetch failed:", errorMessage(error));
       return null;
     });
+    const gif = rendered?.ok ? await rendered.arrayBuffer() : null;
     clearTimeout(notice);
-    await rendered?.body?.cancel();
 
-    if (!rendered?.ok) {
+    if (!gif) {
       if (rendered) console.error("Card render failed:", rendered.status);
       await interaction.editReply(
         "Your card couldn't be drawn right now. Try again in a moment.",
@@ -53,8 +54,17 @@ export default createCommand(
       return;
     }
 
+    const fits = gif.byteLength <= interaction.attachmentSizeLimit;
     await interaction.followUp({
-      content: cardUrl,
+      ...(fits
+        ? {
+            files: [
+              new AttachmentBuilder(Buffer.from(gif), {
+                name: "polycord-card.gif",
+              }),
+            ],
+          }
+        : { content: cardUrl }),
       components: [
         new ActionRowBuilder<ButtonBuilder>().addComponents(
           new ButtonBuilder()
