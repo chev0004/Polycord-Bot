@@ -1,4 +1,5 @@
 import {
+  ApplicationIntegrationType,
   type Client,
   ContextMenuCommandBuilder,
   type ContextMenuCommandInteraction,
@@ -53,6 +54,14 @@ export const createMenuCommand = (
             InteractionContextType.Guild,
             InteractionContextType.BotDM,
             InteractionContextType.PrivateChannel,
+          ],
+    )
+    .setIntegrationTypes(
+      guildOnly
+        ? [ApplicationIntegrationType.GuildInstall]
+        : [
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
           ],
     );
 

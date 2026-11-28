@@ -1,4 +1,4 @@
-import { ContextMenuCommandBuilder, InteractionContextType, MessageFlags, PermissionsBitField, } from "discord.js";
+import { ApplicationIntegrationType, ContextMenuCommandBuilder, InteractionContextType, MessageFlags, PermissionsBitField, } from "discord.js";
 import { config } from "../../config/env.js";
 /**
  * A custom context menu command builder with advanced permission handling.
@@ -22,6 +22,12 @@ export const createMenuCommand = (name, type, execute, { ownerOnly = false, admi
             InteractionContextType.Guild,
             InteractionContextType.BotDM,
             InteractionContextType.PrivateChannel,
+        ])
+        .setIntegrationTypes(guildOnly
+        ? [ApplicationIntegrationType.GuildInstall]
+        : [
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
         ]);
     if (adminOnly || ownerOnly || requiredPermissions.length > 0) {
         let perms = 0n;

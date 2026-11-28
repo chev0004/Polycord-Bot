@@ -1,8 +1,10 @@
 import {
+  ApplicationIntegrationType,
   type CacheType,
   type ChatInputCommandInteraction,
   type Client,
   type GuildBasedChannel,
+  InteractionContextType,
   MessageFlags,
   PermissionsBitField,
   SlashCommandBuilder,
@@ -106,7 +108,24 @@ export const createCommand: CreateCommandType = <
 ): CommandDefinition<I> => {
   const builder = new SlashCommandBuilder()
     .setName(name)
-    .setDescription(description);
+    .setDescription(description)
+    .setContexts(
+      guildOnly
+        ? [InteractionContextType.Guild]
+        : [
+            InteractionContextType.Guild,
+            InteractionContextType.BotDM,
+            InteractionContextType.PrivateChannel,
+          ],
+    )
+    .setIntegrationTypes(
+      guildOnly
+        ? [ApplicationIntegrationType.GuildInstall]
+        : [
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
+          ],
+    );
 
   if (adminOnly || ownerOnly) {
     builder.setDefaultMemberPermissions(0);

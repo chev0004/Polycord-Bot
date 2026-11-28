@@ -1,4 +1,4 @@
-import { MessageFlags, PermissionsBitField, SlashCommandBuilder, } from "discord.js";
+import { ApplicationIntegrationType, InteractionContextType, MessageFlags, PermissionsBitField, SlashCommandBuilder, } from "discord.js";
 import { config } from "../../config/env.js";
 /**
  * A custom command builder that simplifies creating chat input commands.
@@ -16,7 +16,20 @@ import { config } from "../../config/env.js";
 export const createCommand = (name, description, execute, { ownerOnly = false, adminOnly = false, guildOnly = true, setup = (builder) => builder, allowedChannels = [], } = {}) => {
     const builder = new SlashCommandBuilder()
         .setName(name)
-        .setDescription(description);
+        .setDescription(description)
+        .setContexts(guildOnly
+        ? [InteractionContextType.Guild]
+        : [
+            InteractionContextType.Guild,
+            InteractionContextType.BotDM,
+            InteractionContextType.PrivateChannel,
+        ])
+        .setIntegrationTypes(guildOnly
+        ? [ApplicationIntegrationType.GuildInstall]
+        : [
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
+        ]);
     if (adminOnly || ownerOnly) {
         builder.setDefaultMemberPermissions(0);
     }
