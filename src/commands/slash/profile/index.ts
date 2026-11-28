@@ -1,3 +1,4 @@
+import { extname } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   ActionRowBuilder,
@@ -67,7 +68,7 @@ export default createCommand(
         ? {
             files: [
               new AttachmentBuilder(Buffer.from(gif), {
-                name: "polycord-card.gif",
+                name: `polycord-card${extname(cardPath)}`,
               }),
             ],
           }

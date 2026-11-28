@@ -1,3 +1,4 @@
+import { extname } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, MessageFlags, } from "discord.js";
 import { config } from "../../../config/env.js";
@@ -46,7 +47,7 @@ export default createCommand("profile", "Post your Polycord profile card", async
             ? {
                 files: [
                     new AttachmentBuilder(Buffer.from(gif), {
-                        name: "polycord-card.gif",
+                        name: `polycord-card${extname(cardPath)}`,
                     }),
                 ],
             }
