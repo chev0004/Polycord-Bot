@@ -1,6 +1,7 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, } from "discord.js";
 import { config } from "../../../config/env.js";
 import { createCommand } from "../../../utils/builders/commandBuilder.js";
+import { errorMessage } from "../../../utils/errorMessage.js";
 import { polycordFetch } from "../../../utils/polycord.js";
 const DRAWING_NOTICE_MS = 1500;
 export default createCommand("profile", "Post your Polycord profile card", async (interaction) => {
@@ -24,9 +25,14 @@ export default createCommand("profile", "Post your Polycord profile card", async
             .editReply("Drawing your card. The first one after a profile change takes a few seconds.")
             .catch(() => { });
     }, DRAWING_NOTICE_MS);
-    const rendered = await card.catch(() => null);
+    const rendered = await card.catch((error) => {
+        console.error("Card fetch failed:", errorMessage(error));
+        return null;
+    });
     clearTimeout(notice);
     if (!rendered?.ok) {
+        if (rendered)
+            console.error("Card render failed:", rendered.status);
         await interaction.editReply("Your card couldn't be drawn right now. Try again in a moment.");
         return;
     }
