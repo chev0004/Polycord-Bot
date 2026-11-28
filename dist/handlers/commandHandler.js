@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { config, isTestInstance } from "../config/env.js";
+import { errorMessage } from "../utils/errorMessage.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const getFiles = (dir) => {
@@ -81,7 +82,7 @@ export default class CommandHandler {
             }
         }
     }
-    handleInteraction(interaction) {
+    async handleInteraction(interaction) {
         const command = this.commands.get(interaction.commandName);
         if (!command) {
             console.error(`No command matching ${interaction.commandName} was found.`);
@@ -134,18 +135,18 @@ export default class CommandHandler {
                     return;
                 }
             }
-            command.execute(interaction, this.client, this.options);
+            await command.execute(interaction, this.client, this.options);
         }
         catch (error) {
-            console.error(`Error executing ${interaction.commandName}:`, error);
+            console.error(`Error executing ${interaction.commandName}:`, errorMessage(error));
             if (interaction.replied || interaction.deferred) {
-                interaction.followUp({
+                await interaction.followUp({
                     content: "There was an error while executing this command!",
                     flags: MessageFlags.Ephemeral,
                 });
             }
             else {
-                interaction.reply({
+                await interaction.reply({
                     content: "There was an error while executing this command!",
                     flags: MessageFlags.Ephemeral,
                 });

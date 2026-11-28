@@ -2,6 +2,7 @@ import { Collection, MessageFlags, } from "discord.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { errorMessage } from "../utils/errorMessage.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const getFiles = (dir) => {
@@ -63,7 +64,7 @@ export default class InteractionHandler {
             await handler.execute(interaction, this.client, this.options);
         }
         catch (error) {
-            console.error(`Error executing interaction for ${interaction.customId}:`, error);
+            console.error(`Error executing interaction for ${interaction.customId}:`, errorMessage(error));
             if (interaction.deferred || interaction.replied) {
                 await interaction.followUp({
                     content: "このインタラクションの実行中にエラーが発生しました。\nThere was an error while executing this interaction!",
