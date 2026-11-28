@@ -1,0 +1,35 @@
+{
+  "name": "polycord-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Discord bot for Polycord",
+  "main": "index.js",
+  "scripts": {
+    "build": "scripts/guard-no-bun.sh && tsc",
+    "start": "scripts/guard-no-bun.sh && node dist/index.js",
+    "dev": "scripts/guard-no-bun.sh && (tsc -w & node --watch dist/index.js)",
+    "dev:pm2": "scripts/guard-no-bun.sh && npm run build && (pm2 delete polycord-bot 2>/dev/null || true) && pm2 start ecosystem.config.cjs && concurrently -n tsc,logs -c cyan,magenta \"npx tsc --watch --preserveWatchOutput\" \"pm2 logs polycord-bot\"",
+    "prepare": "scripts/guard-no-bun.sh && (husky || true)",
+    "lint": "scripts/guard-no-bun.sh && npx biome check --write --no-errors-on-unmatched .",
+    "type-check": "scripts/guard-no-bun.sh && tsc --noEmit",
+    "format": "scripts/guard-no-bun.sh && npx @biomejs/biome format --write ."
+  },
+  "author": "chev",
+  "license": "ISC",
+  "dependencies": {
+    "discord.js": "^14.18.0",
+    "dotenv": "^16.4.7",
+    "pm2": "^6.0.13"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.2.4",
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "@types/node": "^24.5.2",
+    "concurrently": "^9.2.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.2"
+  }
+}
