@@ -1,0 +1,4 @@
+{
+  "*.ts": ["npx biome check --write"],
+  "*.json": ["npx biome format --write"]
+}

@@ -1,3 +1,85 @@
 # Polycord-Bot
 
 Discord bot for Polycord.
+
+## Stack
+
+| Layer | Tech |
+|-------|------|
+| Runtime | Node 18+ |
+| Language | TypeScript |
+| Discord | discord.js 14 |
+| Lint / format | Biome |
+| Git hooks | Husky, commitlint, lint-staged |
+| Build | tsc |
+
+## Setup
+
+1. **Clone and install**
+   ```bash
+   git clone https://github.com/chev0004/Polycord-Bot.git
+   cd Polycord-Bot
+   npm install
+   ```
+
+2. **Environment**
+   ```bash
+   cp .env.example .env
+   ```
+   Set `OWNER_ID`, `TOKEN`, `CLIENT_ID` and `GUILD_ID`. `TEST_GUILD_ID` is optional.
+
+3. **Build and run**
+   ```bash
+   npm run build
+   npm run start
+   ```
+
+## Development
+
+- **Watch build and run:** `npm run dev` (tsc -w + node --watch)
+- **Lint:** `npm run lint` (Biome check --write)
+- **Format:** `npm run format` (Biome format --write)
+- **Type-check only:** `npm run type-check` (tsc --noEmit)
+
+**Git hooks (Husky):**
+- **pre-commit:** lint-staged (Biome check on `.ts`, format on `.json`)
+- **commit-msg:** commitlint (conventional commits, no scope)
+- **pre-push:** `npm run lint` then `npm run type-check`
+
+## Scripts
+
+| Script | Command | Description |
+|--------|---------|-------------|
+| build | `npm run build` | Incremental compile TypeScript to `dist/` |
+| start | `npm run start` | Run `node dist/index.js` |
+| dev | `npm run dev` | Watch build and run |
+| dev:pm2 | `npm run dev:pm2` | Build, run under pm2 and watch |
+| lint | `npm run lint` | Biome check --write |
+| format | `npm run format` | Biome format --write |
+| type-check | `npm run type-check` | tsc --noEmit |
+
+## Deployment
+
+The host runs `startup.sh` when the container starts. It expects `cd /home/container` and uses `REPO_URL` and `BRANCH` (default: `develop`).
+
+1. **Clone or pull:** if `.git` exists, `git fetch` + `git reset --hard origin/develop`. Otherwise it removes everything except `startup.sh` and `.env`, then clones the repo.
+2. **Install:** `npm install --production`.
+3. **Start:** `pm2-runtime start dist/index.js --name polycord-bot`.
+
+There is no build step on the host, so build locally (`npm run build`) and commit `dist/` with each change. Override the entry with env `BOT_JS_FILE` (default `dist/index.js`).
+
+## Project structure
+
+```
+src/
+  index.ts         # Entry
+  config/          # Env and app config
+  constants/       # Colors, strings
+  commands/        # Slash and context menu commands, built with createCommand and createMenuCommand
+  listeners/       # Event listeners, built with createListener
+  interactions/    # Buttons, select menus and modals
+  handlers/        # commandHandler, interactionHandler, listenerHandler
+  utils/           # Builders and validators
+```
+
+Output: `dist/` (from `tsc --incremental`, `rootDir: src`).
