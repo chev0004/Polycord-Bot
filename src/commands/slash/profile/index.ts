@@ -29,50 +29,42 @@ export default createCommand(
 
     const request = polycordFetch(
       `/api/bot/profile-card?discordUserId=${interaction.user.id}`,
-    );
-    const early = await Promise.race([request, delay(LOOKUP_GRACE_MS)]);
-    if (!early) await interaction.deferReply();
-    const lookup = early ?? (await request);
-    if (!lookup.ok) {
-      await fail(
-        lookup.status === 404
-          ? `You don't have a visible Polycord profile. Create one or make it public at ${new URL("/en/profile", config.urls.polycord)}`
-          : "Polycord couldn't be reached. Try again in a moment.",
-      );
-      return;
-    }
-
-    const { profilePath, cardPath } = (await lookup.json()) as {
-      profilePath: string;
-      cardPath: string;
-    };
-    const cardUrl = new URL(cardPath, config.urls.polycord).toString();
-    if (!interaction.deferred) await interaction.deferReply();
-    const rendered = await fetch(cardUrl).catch((error: unknown) => {
-      console.error("Card fetch failed:", errorMessage(error));
+    ).catch((error: unknown) => {
+      console.error("Card lookup failed:", errorMessage(error));
       return null;
     });
-    const gif = rendered?.ok ? await rendered.arrayBuffer() : null;
+    const early = await Promise.race([request, delay(LOOKUP_GRACE_MS)]);
+    if (early === undefined) await interaction.deferReply();
+    const card = early ?? (await request);
+    const image = card?.ok ? await card.arrayBuffer() : null;
 
-    if (!gif) {
-      if (rendered) console.error("Card render failed:", rendered.status);
+    if (!card || !image) {
+      if (card && card.status !== 404)
+        console.error("Card lookup failed:", card.status);
       await fail(
-        "Your card couldn't be drawn right now. Try again in a moment.",
+        card?.status === 404
+          ? `You don't have a visible Polycord profile. Create one or make it public at ${new URL("/en/profile", config.urls.polycord)}`
+          : card?.status === 502
+            ? "Your card couldn't be drawn right now. Try again in a moment."
+            : "Polycord couldn't be reached. Try again in a moment.",
       );
       return;
     }
 
-    const fits = gif.byteLength <= interaction.attachmentSizeLimit;
+    const cardPath = card.headers.get("x-card-path") as string;
+    const profilePath = card.headers.get("x-profile-path") as string;
+    if (!interaction.deferred) await interaction.deferReply();
+    const fits = image.byteLength <= interaction.attachmentSizeLimit;
     await interaction.editReply({
       ...(fits
         ? {
             files: [
-              new AttachmentBuilder(Buffer.from(gif), {
+              new AttachmentBuilder(Buffer.from(image), {
                 name: `polycord-card${extname(cardPath)}`,
               }),
             ],
           }
-        : { content: cardUrl }),
+        : { content: new URL(cardPath, config.urls.polycord).toString() }),
       components: [
         new ActionRowBuilder<ButtonBuilder>().addComponents(
           new ButtonBuilder()
