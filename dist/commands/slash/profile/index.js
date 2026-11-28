@@ -15,40 +15,43 @@ export default createCommand("profile", "Post your Polycord profile card", async
         await interaction.deleteReply();
         await interaction.followUp({ content, flags: MessageFlags.Ephemeral });
     };
-    const request = polycordFetch(`/api/bot/profile-card?discordUserId=${interaction.user.id}`).catch((error) => {
-        console.error("Card lookup failed:", errorMessage(error));
-        return null;
-    });
+    const request = polycordFetch(`/api/bot/profile-card?discordUserId=${interaction.user.id}`);
     const early = await Promise.race([request, delay(LOOKUP_GRACE_MS)]);
-    if (early === undefined)
+    if (!early)
         await interaction.deferReply();
-    const card = early ?? (await request);
-    const image = card?.ok ? await card.arrayBuffer() : null;
-    if (!card || !image) {
-        if (card && card.status !== 404)
-            console.error("Card lookup failed:", card.status);
-        await fail(card?.status === 404
+    const lookup = early ?? (await request);
+    if (!lookup.ok) {
+        await fail(lookup.status === 404
             ? `You don't have a visible Polycord profile. Create one or make it public at ${new URL("/en/profile", config.urls.polycord)}`
-            : card?.status === 502
-                ? "Your card couldn't be drawn right now. Try again in a moment."
-                : "Polycord couldn't be reached. Try again in a moment.");
+            : "Polycord couldn't be reached. Try again in a moment.");
         return;
     }
-    const cardPath = card.headers.get("x-card-path");
-    const profilePath = card.headers.get("x-profile-path");
+    const { profilePath, cardPath } = (await lookup.json());
+    const cardUrl = new URL(cardPath, config.urls.polycord).toString();
     if (!interaction.deferred)
         await interaction.deferReply();
-    const fits = image.byteLength <= interaction.attachmentSizeLimit;
+    const rendered = await fetch(cardUrl).catch((error) => {
+        console.error("Card fetch failed:", errorMessage(error));
+        return null;
+    });
+    const gif = rendered?.ok ? await rendered.arrayBuffer() : null;
+    if (!gif) {
+        if (rendered)
+            console.error("Card render failed:", rendered.status);
+        await fail("Your card couldn't be drawn right now. Try again in a moment.");
+        return;
+    }
+    const fits = gif.byteLength <= interaction.attachmentSizeLimit;
     await interaction.editReply({
         ...(fits
             ? {
                 files: [
-                    new AttachmentBuilder(Buffer.from(image), {
+                    new AttachmentBuilder(Buffer.from(gif), {
                         name: `polycord-card${extname(cardPath)}`,
                     }),
                 ],
             }
-            : { content: new URL(cardPath, config.urls.polycord).toString() }),
+            : { content: cardUrl }),
         components: [
             new ActionRowBuilder().addComponents(new ButtonBuilder()
                 .setStyle(ButtonStyle.Link)
