@@ -10,6 +10,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
+import { errorMessage } from "../utils/errorMessage.js";
 import type { HandlerOptions } from "./commandHandler.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -103,7 +104,7 @@ export default class InteractionHandler {
     } catch (error) {
       console.error(
         `Error executing interaction for ${interaction.customId}:`,
-        error,
+        errorMessage(error),
       );
       if (interaction.deferred || interaction.replied) {
         await interaction.followUp({
