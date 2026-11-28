@@ -1,0 +1,10 @@
+node_modules/
+*.tsbuildinfo
+bun.lock
+
+.env
+
+*.log
+logs/
+
+*.txt
