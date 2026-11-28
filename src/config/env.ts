@@ -1,6 +1,13 @@
 import { validateEnvVars } from "../utils/validators/envValidator.js";
 
-const requiredEnvVars = ["TOKEN", "CLIENT_ID", "GUILD_ID", "OWNER_ID"];
+const requiredEnvVars = [
+  "TOKEN",
+  "CLIENT_ID",
+  "GUILD_ID",
+  "OWNER_ID",
+  "POLYCORD_URL",
+  "POLYCORD_BOT_KEY",
+];
 
 validateEnvVars(requiredEnvVars);
 
@@ -11,6 +18,7 @@ export const isTestInstance = Boolean(testGuildId) && guildId === testGuildId;
 export const config = {
   tokens: {
     discord: process.env.TOKEN as string,
+    polycord: process.env.POLYCORD_BOT_KEY as string,
   },
   ids: {
     client: process.env.CLIENT_ID as string,
@@ -20,4 +28,7 @@ export const config = {
   },
   channels: {} as Record<string, string>,
   roles: {} as Record<string, string>,
+  urls: {
+    polycord: process.env.POLYCORD_URL as string,
+  },
 } as const;
