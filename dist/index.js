@@ -4,6 +4,8 @@ import { config } from "./config/env.js";
 import CommandHandler from "./handlers/commandHandler.js";
 import InteractionHandler from "./handlers/interactionHandler.js";
 import ListenerHandler from "./handlers/listenerHandler.js";
+import { errorMessage } from "./utils/errorMessage.js";
+import { polycordFetch } from "./utils/polycord.js";
 const DISCORD_TOKEN = config.tokens.discord;
 const discordClient = new Client({
     intents: [GatewayIntentBits.Guilds],
@@ -20,15 +22,22 @@ const interactionHandler = new InteractionHandler(discordClient, sharedOptions);
     await listenerHandler.loadListeners();
     await interactionHandler.loadInteractions();
 })();
-discordClient.once("clientReady", (client) => {
+discordClient.once("clientReady", async (client) => {
     console.log(`Logged in as ${client.user.tag}! Bot is ready.`);
+    const health = await polycordFetch("/api/bot/health").catch(() => null);
+    console.log(health?.ok
+        ? "Polycord accepted the bot key."
+        : `Polycord health check failed (${health?.status ?? "unreachable"}).`);
 });
 discordClient.on("interactionCreate", async (interaction) => {
     if (interaction.isCommand() || interaction.isContextMenuCommand()) {
-        commandHandler.handleInteraction(interaction);
+        await commandHandler.handleInteraction(interaction);
     }
     else if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
-        interactionHandler.handleInteraction(interaction);
+        await interactionHandler.handleInteraction(interaction);
     }
+});
+process.on("unhandledRejection", (error) => {
+    console.error("Unhandled rejection:", errorMessage(error));
 });
 discordClient.login(DISCORD_TOKEN);
