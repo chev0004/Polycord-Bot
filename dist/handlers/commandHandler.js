@@ -2,7 +2,7 @@ import { Collection, MessageFlags, PermissionsBitField, REST, Routes, } from "di
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { config } from "../config/env.js";
+import { config, isTestInstance } from "../config/env.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const getFiles = (dir) => {
@@ -66,22 +66,12 @@ export default class CommandHandler {
     }
     async registerCommands() {
         try {
-            const { CLIENT_ID, GUILD_ID, TEST_GUILD_ID, TOKEN } = process.env;
-            if (!CLIENT_ID || !GUILD_ID || !TOKEN) {
-                console.error("Missing CLIENT_ID, GUILD_ID, or TOKEN for command registration.");
-                return;
-            }
-            const guildIds = [GUILD_ID];
-            if (TEST_GUILD_ID && TEST_GUILD_ID !== GUILD_ID) {
-                guildIds.push(TEST_GUILD_ID);
-            }
             console.log("Refreshing application (/) commands.");
-            const rest = new REST({ version: "10" }).setToken(TOKEN);
-            for (const guildId of guildIds) {
-                await rest.put(Routes.applicationGuildCommands(CLIENT_ID, guildId), {
-                    body: this.commandsArray,
-                });
-            }
+            const rest = new REST({ version: "10" }).setToken(config.tokens.discord);
+            const route = isTestInstance
+                ? Routes.applicationGuildCommands(config.ids.client, config.ids.guild)
+                : Routes.applicationCommands(config.ids.client);
+            await rest.put(route, { body: this.commandsArray });
             console.log("Successfully reloaded application (/) commands.");
         }
         catch (error) {
