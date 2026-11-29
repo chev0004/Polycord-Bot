@@ -1,16 +1,15 @@
 import { extname } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import {
-  ActionRowBuilder,
-  AttachmentBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  MessageFlags,
-} from "discord.js";
+import { AttachmentBuilder, MessageFlags } from "discord.js";
 import { config } from "../../../config/env.js";
+import { Colors } from "../../../constants/Colors.js";
 import { createCommand } from "../../../utils/builders/commandBuilder.js";
 import { errorMessage } from "../../../utils/errorMessage.js";
-import { polycordFetch } from "../../../utils/polycord.js";
+import {
+  polycordFetch,
+  polycordLink,
+  polycordNotice,
+} from "../../../utils/polycord.js";
 
 const REPLY_GRACE_MS = 2000;
 const DIRECT_UPLOAD_BYTES = 1_000_000;
@@ -26,8 +25,17 @@ const loadCard = async (discordUserId: string) => {
     return {
       notice:
         lookup?.status === 404
-          ? `You don't have a visible Polycord profile. Create one or make it public at ${new URL("/en/profile", config.urls.polycord)}`
-          : "Polycord couldn't be reached. Try again in a moment.",
+          ? polycordNotice(
+              Colors.polycord,
+              "No public profile yet",
+              "Create a Polycord profile or make yours public, then post your card with /profile.",
+              ["Set up profile", "/en/profile"],
+            )
+          : polycordNotice(
+              Colors.cherry,
+              "Polycord couldn't be reached",
+              "Try again in a moment.",
+            ),
     };
   }
 
@@ -43,7 +51,11 @@ const loadCard = async (discordUserId: string) => {
   if (!rendered?.ok) {
     if (rendered) console.error("Card render failed:", rendered.status);
     return {
-      notice: "Your card couldn't be drawn right now. Try again in a moment.",
+      notice: polycordNotice(
+        Colors.cherry,
+        "Your card couldn't be drawn",
+        "Try again in a moment.",
+      ),
     };
   }
   return {
@@ -66,14 +78,14 @@ export default createCommand(
     if ("notice" in card) {
       if (!interaction.deferred) {
         await interaction.reply({
-          content: card.notice,
+          ...card.notice,
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
       await interaction.deleteReply();
       await interaction.followUp({
-        content: card.notice,
+        ...card.notice,
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -90,14 +102,7 @@ export default createCommand(
             ],
           }
         : { content: cardUrl }),
-      components: [
-        new ActionRowBuilder<ButtonBuilder>().addComponents(
-          new ButtonBuilder()
-            .setStyle(ButtonStyle.Link)
-            .setLabel("View profile")
-            .setURL(new URL(profilePath, config.urls.polycord).toString()),
-        ),
-      ],
+      components: [polycordLink("View profile", profilePath)],
     };
     if (!interaction.deferred && image.byteLength <= DIRECT_UPLOAD_BYTES) {
       await interaction.reply(message);

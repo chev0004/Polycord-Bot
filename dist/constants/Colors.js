@@ -19,4 +19,7 @@ export const Colors = {
     periwinkle: "#C5C9FF",
     cream: "#FFF9E3",
     lavender: "#E6CCFF",
+    polycord: "#C1D5E9",
+    sage: "#A8D5C2",
+    cherry: "#D7465A",
 };
