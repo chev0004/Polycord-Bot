@@ -22,7 +22,9 @@ export const config = {
         testGuild: process.env.TEST_GUILD_ID,
         owner: process.env.OWNER_ID,
     },
-    channels: {},
+    channels: {
+        partners: process.env.PARTNERS_CHANNEL_ID,
+    },
     roles: {},
     urls: {
         polycord: process.env.POLYCORD_URL,

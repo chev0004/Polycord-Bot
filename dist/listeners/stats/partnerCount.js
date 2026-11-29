@@ -1,0 +1,24 @@
+import { config } from "../../config/env.js";
+import { createListener } from "../../utils/builders/listenerBuilder.js";
+import { errorMessage } from "../../utils/errorMessage.js";
+import { polycordFetch } from "../../utils/polycord.js";
+const REFRESH_MS = 15 * 60 * 1000;
+const refresh = async (client, channelId) => {
+    const response = await polycordFetch("/api/discovery?count=1");
+    if (!response.ok)
+        throw new Error(`Polycord returned ${response.status}`);
+    const { total } = (await response.json());
+    const channel = await client.channels.fetch(channelId);
+    const name = `🤝 Partners: ${total}`;
+    if (channel?.isVoiceBased() && channel.name !== name) {
+        await channel.setName(name);
+    }
+};
+export default createListener("Partner count", "clientReady", (client) => {
+    const channelId = config.channels.partners;
+    if (!channelId)
+        return;
+    const run = () => refresh(client, channelId).catch((error) => console.error("Partner count update failed:", errorMessage(error)));
+    run();
+    setInterval(run, REFRESH_MS);
+});
