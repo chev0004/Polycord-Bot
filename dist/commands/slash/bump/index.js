@@ -46,9 +46,9 @@ const bump = async (user) => {
         console.error("Bump failed:", response.status);
         return unreachable();
     }
-    const { nextBumpAt, profilePath } = (await response.json());
+    const { nextBumpAt, profilePath, cardColor } = (await response.json());
     return {
-        embed: polycordEmbed(Colors.sage)
+        embed: polycordEmbed(cardColor ?? Colors.sage)
             .setTitle("Profile bumped")
             .setDescription(`${user} is back at the top of Discover.\nNext bump <t:${unixTime(nextBumpAt)}:R>.`)
             .setThumbnail(user.displayAvatarURL())

@@ -4,6 +4,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   type EmbedBuilder,
+  type HexColorString,
   MessageFlags,
   type User,
 } from "discord.js";
@@ -74,12 +75,13 @@ const bump = async (user: User): Promise<Outcome> => {
     return unreachable();
   }
 
-  const { nextBumpAt, profilePath } = (await response.json()) as {
+  const { nextBumpAt, profilePath, cardColor } = (await response.json()) as {
     nextBumpAt: string;
     profilePath: string;
+    cardColor?: HexColorString;
   };
   return {
-    embed: polycordEmbed(Colors.sage)
+    embed: polycordEmbed(cardColor ?? Colors.sage)
       .setTitle("Profile bumped")
       .setDescription(
         `${user} is back at the top of Discover.\nNext bump <t:${unixTime(nextBumpAt)}:R>.`,
