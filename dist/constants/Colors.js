@@ -21,6 +21,6 @@ export const Colors = {
     lavender: "#E6CCFF",
     polycord: "#C1D5E9",
     sage: "#A8D5C2",
-    cherry: "#E5807F",
+    cherry: "#DA4F4F",
     sakura: "#EAB4C3",
 };
