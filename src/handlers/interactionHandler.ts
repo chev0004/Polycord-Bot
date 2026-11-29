@@ -10,6 +10,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
+import { config } from "../config/env.js";
 import { errorMessage } from "../utils/errorMessage.js";
 import type { HandlerOptions } from "./commandHandler.js";
 
@@ -18,6 +19,7 @@ const __dirname = path.dirname(__filename);
 
 export interface InteractionModule {
   customId: string;
+  inHouse?: boolean;
   execute: (
     interaction: MessageComponentInteraction | ModalSubmitInteraction,
     client: Client,
@@ -95,7 +97,10 @@ export default class InteractionHandler {
       interaction.customId.startsWith(key),
     );
 
-    if (!handler) {
+    if (
+      !handler ||
+      (handler.inHouse && interaction.guildId !== config.ids.guild)
+    ) {
       return;
     }
 

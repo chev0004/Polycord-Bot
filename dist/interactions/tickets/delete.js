@@ -3,6 +3,7 @@ import { MessageFlags, PermissionFlagsBits } from "discord.js";
 // import { logTicket } from "../../utils/tickets.js";
 export default {
     customId: "ticket-delete",
+    inHouse: true,
     async execute(interaction) {
         if (!interaction.isButton() ||
             !interaction.inCachedGuild() ||
