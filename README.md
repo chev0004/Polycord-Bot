@@ -31,7 +31,7 @@ Discord bot for Polycord.
 
    Set `OWNER_ID`, `TOKEN`, `CLIENT_ID` and `GUILD_ID`. `TEST_GUILD_ID` is optional.
 
-   `PARTNERS_CHANNEL_ID` is optional. Set it to a voice channel's ID and the bot renames that channel to `🤝 Partners: N` with Polycord's partner count every 15 minutes. The bot needs Manage Channels on it.
+   `PARTNERS_CHANNEL_ID` is optional. Set it to a voice channel's ID and the bot renames that channel to `Partners: N` with Polycord's partner count every 15 minutes. The bot needs Manage Channels on it.
 
 3. **Build and run**
 
