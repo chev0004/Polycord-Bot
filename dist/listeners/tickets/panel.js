@@ -24,5 +24,6 @@ export default createListener("Ticket panel", "clientReady", async (client) => {
         flags: MessageFlags.IsComponentsV2,
         components: [panel()],
     };
-    await (existing ? existing.edit(message) : channel.send(message));
+    await existing?.delete();
+    await channel.send(message);
 });
