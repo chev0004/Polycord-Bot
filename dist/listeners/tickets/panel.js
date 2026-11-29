@@ -6,7 +6,7 @@ import { polycordUrl } from "../../utils/polycord.js";
 const panel = () => new ContainerBuilder()
     .setAccentColor(resolveColor(Colors.polycord))
     .addSectionComponents(new SectionBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent("### Support tickets\nOpen a ticket to talk to the Polycord team in private. Use it for account problems, reporting a member, or partnerships.\n\nInclude your Polycord profile link and screenshots if you have them. The team is notified when you open a ticket, so there's no need to ping anyone."))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent("### Support tickets\nOpen a ticket to talk to the Polycord team in private. Use it for account problems, reporting a member, advertising or partnerships.\n\nInclude your Polycord profile link and screenshots if you have them. The team is notified when you open a ticket, so there's no need to ping anyone."))
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(polycordUrl("/icon-192.png"))))
     .addActionRowComponents((row) => row.addComponents(new ButtonBuilder()
     .setCustomId("ticket-open")

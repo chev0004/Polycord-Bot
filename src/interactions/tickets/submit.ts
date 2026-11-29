@@ -22,7 +22,7 @@ export default {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const [value] = interaction.fields.getStringSelectValues("topic");
     const topic =
-      ticketTopics.find((topic) => topic.value === value) ?? ticketTopics[4];
+      ticketTopics.find((topic) => topic.value === value) ?? ticketTopics[5];
     const details = interaction.fields.getTextInputValue("details");
     const staff = config.roles.tickets?.split(",") ?? [];
     const channel = (await interaction.guild.channels.fetch(

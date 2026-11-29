@@ -2,6 +2,7 @@ import { config } from "../config/env.js";
 export const ticketTopics = [
     { value: "account", label: "Account or profile", emoji: "👤" },
     { value: "report", label: "Report a member", emoji: "🚩" },
+    { value: "advertising", label: "Advertising", emoji: "📢" },
     { value: "partnership", label: "Partnership", emoji: "🤝" },
     { value: "supporter", label: "Supporter perks", emoji: "💎" },
     { value: "other", label: "Something else", emoji: "💬" },
