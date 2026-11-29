@@ -28,8 +28,11 @@ export const config = {
   },
   channels: {
     partners: process.env.PARTNERS_CHANNEL_ID as string,
+    tickets: process.env.TICKETS_CHANNEL_ID as string,
   } as Record<string, string>,
-  roles: {} as Record<string, string>,
+  roles: {
+    tickets: process.env.TICKET_ROLE_IDS as string,
+  } as Record<string, string>,
   urls: {
     polycord: process.env.POLYCORD_URL as string,
   },
