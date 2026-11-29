@@ -24,8 +24,11 @@ export const config = {
     },
     channels: {
         partners: process.env.PARTNERS_CHANNEL_ID,
+        tickets: process.env.TICKETS_CHANNEL_ID,
     },
-    roles: {},
+    roles: {
+        tickets: process.env.TICKET_ROLE_IDS,
+    },
     urls: {
         polycord: process.env.POLYCORD_URL,
     },
