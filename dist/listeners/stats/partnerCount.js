@@ -9,7 +9,7 @@ const refresh = async (client, channelId) => {
         throw new Error(`Polycord returned ${response.status}`);
     const { total } = (await response.json());
     const channel = await client.channels.fetch(channelId);
-    const name = `🤝 Partners: ${total}`;
+    const name = `Partners: ${total}`;
     if (channel?.isVoiceBased() && channel.name !== name) {
         await channel.setName(name);
     }
