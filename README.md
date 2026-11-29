@@ -33,6 +33,8 @@ Discord bot for Polycord.
 
    `PARTNERS_CHANNEL_ID` is optional. Set it to a voice channel's ID and the bot renames that channel to `Partners: N` with Polycord's partner count every 15 minutes. The bot needs Manage Channels on it.
 
+   `TICKETS_CHANNEL_ID` is optional. Set it to a text channel's ID and the bot keeps a support ticket panel there. Each ticket is a private thread in that channel. The bot needs View Channel, Send Messages, Create Private Threads, Send Messages in Threads and Manage Threads on it. `TICKET_ROLE_IDS` is a comma-separated list of roles to ping when a ticket opens.
+
 3. **Build and run**
 
    ```bash
