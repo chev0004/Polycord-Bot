@@ -1,7 +1,6 @@
 import { MessageFlags, PermissionFlagsBits } from "discord.js";
-import { Colors } from "../../constants/Colors.js";
-import { polycordEmbed } from "../../utils/polycord.js";
-import { logTicket } from "../../utils/tickets.js";
+// import { polycordEmbed } from "../../utils/polycord.js";
+// import { logTicket } from "../../utils/tickets.js";
 export default {
     customId: "ticket-delete",
     async execute(interaction) {
@@ -17,9 +16,14 @@ export default {
             return;
         }
         await interaction.deferUpdate();
-        await logTicket(interaction.guild, polycordEmbed(Colors.cherry)
-            .setTitle("Ticket deleted")
-            .setDescription(`${interaction.user} deleted **${interaction.channel.name}**.`));
+        // await logTicket(
+        // interaction.guild,
+        // polycordEmbed(Colors.cherry)
+        // .setTitle("Ticket deleted")
+        // .setDescription(
+        // `${interaction.user} deleted **${interaction.channel.name}**.`,
+        // ),
+        // );
         await interaction.channel.delete();
     },
 };
