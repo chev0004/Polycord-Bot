@@ -1,7 +1,7 @@
 import { ButtonBuilder, ButtonStyle, ContainerBuilder, MessageFlags, resolveColor, TextDisplayBuilder, } from "discord.js";
 import { Colors } from "../../constants/Colors.js";
-import { polycordEmbed } from "../../utils/polycord.js";
-import { logTicket } from "../../utils/tickets.js";
+// import { polycordEmbed } from "../../utils/polycord.js";
+// import { logTicket } from "../../utils/tickets.js";
 export default {
     customId: "ticket-close",
     async execute(interaction) {
@@ -24,8 +24,13 @@ export default {
             ],
         });
         await interaction.channel.edit({ locked: true, archived: true });
-        await logTicket(interaction.guild, polycordEmbed(Colors.sage)
-            .setTitle("Ticket closed")
-            .setDescription(`${interaction.user} closed [${interaction.channel.name}](${interaction.channel.url}).`));
+        // await logTicket(
+        // interaction.guild,
+        // polycordEmbed(Colors.sage)
+        // .setTitle("Ticket closed")
+        // .setDescription(
+        // `${interaction.user} closed [${interaction.channel.name}](${interaction.channel.url}).`,
+        // ),
+        // );
     },
 };
