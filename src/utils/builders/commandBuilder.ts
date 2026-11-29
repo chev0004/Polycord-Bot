@@ -8,6 +8,7 @@ import {
   MessageFlags,
   PermissionsBitField,
   SlashCommandBuilder,
+  type SlashCommandSubcommandsOnlyBuilder,
 } from "discord.js";
 import { config } from "../../config/env.js";
 import type { HandlerOptions } from "../../handlers/commandHandler.js";
@@ -20,7 +21,7 @@ export type GuildCommandInteraction = ChatInputCommandInteraction<"cached"> & {
 export interface CommandDefinition<
   I extends ChatInputCommandInteraction = ChatInputCommandInteraction,
 > {
-  data: SlashCommandBuilder;
+  data: SlashCommandBuilder | SlashCommandSubcommandsOnlyBuilder;
   ownerOnly: boolean;
   execute: (
     interaction: I,
@@ -46,7 +47,9 @@ type CreateCommandType = {
       adminOnly?: boolean;
       guildOnly?: true;
       allowedChannels?: ChannelKey[];
-      setup?: (builder: SlashCommandBuilder) => SlashCommandBuilder;
+      setup?: (
+        builder: SlashCommandBuilder,
+      ) => SlashCommandBuilder | SlashCommandSubcommandsOnlyBuilder;
     },
   ): CommandDefinition<GuildCommandInteraction>;
 
@@ -63,7 +66,9 @@ type CreateCommandType = {
       ownerOnly?: boolean;
       adminOnly?: boolean;
       guildOnly: false;
-      setup?: (builder: SlashCommandBuilder) => SlashCommandBuilder;
+      setup?: (
+        builder: SlashCommandBuilder,
+      ) => SlashCommandBuilder | SlashCommandSubcommandsOnlyBuilder;
       allowedChannels?: ChannelKey[];
     },
   ): CommandDefinition<ChatInputCommandInteraction<CacheType>>;
@@ -102,7 +107,9 @@ export const createCommand: CreateCommandType = <
     ownerOnly?: boolean;
     adminOnly?: boolean;
     guildOnly?: boolean;
-    setup?: (builder: SlashCommandBuilder) => SlashCommandBuilder;
+    setup?: (
+      builder: SlashCommandBuilder,
+    ) => SlashCommandBuilder | SlashCommandSubcommandsOnlyBuilder;
     allowedChannels?: ChannelKey[];
   } = {},
 ): CommandDefinition<I> => {
