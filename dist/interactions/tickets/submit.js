@@ -39,7 +39,7 @@ export default {
         await interaction.editReply(`Your ticket is open: ${thread}`);
         await logTicket(interaction.guild, polycordEmbed(Colors.polycord)
             .setTitle("Ticket opened")
-            .setDescription(`${interaction.user} opened ${thread}.`)
+            .setDescription(`${interaction.user} opened [${thread.name}](${thread.url}).`)
             .addFields({ name: "Topic", value: `${topic.emoji} ${topic.label}` }));
     },
 };
