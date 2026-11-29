@@ -23,6 +23,6 @@ export const Colors: Record<string, HexColorString> = {
   lavender: "#E6CCFF",
   polycord: "#C1D5E9",
   sage: "#A8D5C2",
-  apricot: "#E9C9A0",
+  cherry: "#E5807F",
   sakura: "#EAB4C3",
 };

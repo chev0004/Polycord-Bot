@@ -34,7 +34,7 @@ const bump = async (user) => {
     if (response.status === 429) {
         const { nextBumpAt } = (await response.json());
         return {
-            embed: polycordEmbed(Colors.apricot)
+            embed: polycordEmbed(Colors.cherry)
                 .setTitle("Bump on cooldown")
                 .setDescription(nextBumpAt
                 ? `You can bump again <t:${unixTime(nextBumpAt)}:R>, at <t:${unixTime(nextBumpAt)}:t>.`

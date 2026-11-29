@@ -58,7 +58,7 @@ const bump = async (user: User): Promise<Outcome> => {
   if (response.status === 429) {
     const { nextBumpAt } = (await response.json()) as { nextBumpAt?: string };
     return {
-      embed: polycordEmbed(Colors.apricot)
+      embed: polycordEmbed(Colors.cherry)
         .setTitle("Bump on cooldown")
         .setDescription(
           nextBumpAt
