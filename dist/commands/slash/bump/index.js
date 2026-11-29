@@ -7,7 +7,7 @@ import { polycordEmbed, polycordFetch, polycordLink, polycordNotice, } from "../
 const REPLY_GRACE_MS = 2000;
 const unixTime = (iso) => Math.floor(new Date(iso).getTime() / 1000);
 const unreachable = () => ({
-    message: polycordNotice(Colors.sakura, "Polycord couldn't be reached", "Your profile wasn't bumped. Try again in a moment."),
+    message: polycordNotice(Colors.cherry, "Polycord couldn't be reached", "Your profile wasn't bumped. Try again in a moment."),
     ephemeral: true,
 });
 const bump = async (user) => {

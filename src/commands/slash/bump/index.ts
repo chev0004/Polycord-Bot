@@ -21,7 +21,7 @@ const unixTime = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
 
 const unreachable = (): Outcome => ({
   message: polycordNotice(
-    Colors.sakura,
+    Colors.cherry,
     "Polycord couldn't be reached",
     "Your profile wasn't bumped. Try again in a moment.",
   ),

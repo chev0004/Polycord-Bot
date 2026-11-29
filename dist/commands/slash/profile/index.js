@@ -17,7 +17,7 @@ const loadCard = async (discordUserId) => {
         return {
             notice: lookup?.status === 404
                 ? polycordNotice(Colors.polycord, "No public profile yet", "Create a Polycord profile or make yours public, then post your card with /profile.", ["Set up profile", "/en/profile"])
-                : polycordNotice(Colors.sakura, "Polycord couldn't be reached", "Try again in a moment."),
+                : polycordNotice(Colors.cherry, "Polycord couldn't be reached", "Try again in a moment."),
         };
     }
     const { profilePath, cardPath } = (await lookup.json());
@@ -30,7 +30,7 @@ const loadCard = async (discordUserId) => {
         if (rendered)
             console.error("Card render failed:", rendered.status);
         return {
-            notice: polycordNotice(Colors.sakura, "Your card couldn't be drawn", "Try again in a moment."),
+            notice: polycordNotice(Colors.cherry, "Your card couldn't be drawn", "Try again in a moment."),
         };
     }
     return {

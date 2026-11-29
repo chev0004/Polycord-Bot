@@ -32,7 +32,7 @@ const loadCard = async (discordUserId: string) => {
               ["Set up profile", "/en/profile"],
             )
           : polycordNotice(
-              Colors.sakura,
+              Colors.cherry,
               "Polycord couldn't be reached",
               "Try again in a moment.",
             ),
@@ -52,7 +52,7 @@ const loadCard = async (discordUserId: string) => {
     if (rendered) console.error("Card render failed:", rendered.status);
     return {
       notice: polycordNotice(
-        Colors.sakura,
+        Colors.cherry,
         "Your card couldn't be drawn",
         "Try again in a moment.",
       ),

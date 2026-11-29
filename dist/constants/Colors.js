@@ -22,5 +22,4 @@ export const Colors = {
     polycord: "#C1D5E9",
     sage: "#A8D5C2",
     cherry: "#D7465A",
-    sakura: "#EAB4C3",
 };
