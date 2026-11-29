@@ -26,6 +26,6 @@ export default {
         await interaction.channel.edit({ locked: true, archived: true });
         await logTicket(interaction.guild, polycordEmbed(Colors.sage)
             .setTitle("Ticket closed")
-            .setDescription(`${interaction.user} closed ${interaction.channel}.`));
+            .setDescription(`${interaction.user} closed [${interaction.channel.name}](${interaction.channel.url}).`));
     },
 };

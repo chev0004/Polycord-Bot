@@ -47,7 +47,9 @@ export default {
       interaction.guild,
       polycordEmbed(Colors.sage)
         .setTitle("Ticket closed")
-        .setDescription(`${interaction.user} closed ${interaction.channel}.`),
+        .setDescription(
+          `${interaction.user} closed [${interaction.channel.name}](${interaction.channel.url}).`,
+        ),
     );
   },
 } satisfies InteractionModule;
