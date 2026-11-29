@@ -26,7 +26,7 @@ export default {
             .setTextInputComponent(new TextInputBuilder()
             .setCustomId("details")
             .setStyle(TextInputStyle.Paragraph)
-            .setPlaceholder("What happened, and what have you tried?")
+            .setPlaceholder("Tell us what this is about. Links, usernames and screenshots help.")
             .setMaxLength(1500))));
     },
 };
