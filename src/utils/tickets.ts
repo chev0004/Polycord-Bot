@@ -1,4 +1,4 @@
-import type { Guild } from "discord.js";
+import type { EmbedBuilder, Guild, TextChannel } from "discord.js";
 import { config } from "../config/env.js";
 
 export const ticketTopics = [
@@ -17,4 +17,15 @@ export const findOpenTicket = async (guild: Guild, username: string) => {
       thread.parentId === config.channels.tickets &&
       thread.name.slice(thread.name.indexOf("-") + 1) === username,
   );
+};
+
+export const logTicket = async (guild: Guild, embed: EmbedBuilder) => {
+  if (!config.channels.modLog) return;
+  const channel = (await guild.channels.fetch(
+    config.channels.modLog,
+  )) as TextChannel;
+  await channel.send({
+    embeds: [embed.setTimestamp()],
+    allowedMentions: { parse: [] },
+  });
 };

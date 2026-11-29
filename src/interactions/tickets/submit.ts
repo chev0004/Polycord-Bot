@@ -13,7 +13,8 @@ import {
 import { config } from "../../config/env.js";
 import { Colors } from "../../constants/Colors.js";
 import type { InteractionModule } from "../../handlers/interactionHandler.js";
-import { ticketTopics } from "../../utils/tickets.js";
+import { polycordEmbed } from "../../utils/polycord.js";
+import { logTicket, ticketTopics } from "../../utils/tickets.js";
 
 export default {
   customId: "ticket-submit",
@@ -62,5 +63,12 @@ export default {
       ],
     });
     await interaction.editReply(`Your ticket is open: ${thread}`);
+    await logTicket(
+      interaction.guild,
+      polycordEmbed(Colors.polycord)
+        .setTitle("Ticket opened")
+        .setDescription(`${interaction.user} opened ${thread}.`)
+        .addFields({ name: "Topic", value: `${topic.emoji} ${topic.label}` }),
+    );
   },
 } satisfies InteractionModule;
