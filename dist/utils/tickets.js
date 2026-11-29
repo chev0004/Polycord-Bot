@@ -12,3 +12,12 @@ export const findOpenTicket = async (guild, username) => {
     return threads.find((thread) => thread.parentId === config.channels.tickets &&
         thread.name.slice(thread.name.indexOf("-") + 1) === username);
 };
+export const logTicket = async (guild, embed) => {
+    if (!config.channels.modLog)
+        return;
+    const channel = (await guild.channels.fetch(config.channels.modLog));
+    await channel.send({
+        embeds: [embed.setTimestamp()],
+        allowedMentions: { parse: [] },
+    });
+};
