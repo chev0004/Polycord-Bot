@@ -26,6 +26,7 @@ export const config = {
         partners: process.env.PARTNERS_CHANNEL_ID,
         tickets: process.env.TICKETS_CHANNEL_ID,
         modLog: process.env.MOD_LOG_CHANNEL_ID,
+        giveaways: process.env.GIVEAWAYS_CHANNEL_ID,
     },
     roles: {
         tickets: process.env.TICKET_ROLE_IDS,
