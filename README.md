@@ -13,6 +13,22 @@ Discord bot for Polycord.
 | Git hooks     | Husky, commitlint, lint-staged |
 | Build         | tsc                            |
 
+## Features
+
+Public features work in every server and user install:
+
+- `/profile`
+- `/bump`
+
+In-house features only run in Polycord's own server, `GUILD_ID`. Their slash commands are registered as guild commands for that server alone, so they never show up in other servers or user installs, and their buttons, modals and listeners ignore every other server:
+
+- `/giveaway`
+- The ticket panel and ticket buttons
+- Ticket logging to mod-log (switched off)
+- The Partners stat channel
+
+Staff commands are in-house too. Pass `inHouse: true` to `createCommand` for an in-house command, set `inHouse: true` on an in-house button or modal, and fetch an in-house listener's channel with `homeChannel`.
+
 ## Setup
 
 1. **Clone and install**
@@ -36,7 +52,8 @@ Discord bot for Polycord.
    `TICKETS_CHANNEL_ID` is optional. Set it to a text channel's ID and the bot keeps a support ticket panel there. Each ticket is a private thread in that channel. The bot needs View Channel, Send Messages, Create Private Threads, Send Messages in Threads and Manage Threads on it. `TICKET_ROLE_IDS` is a comma-separated list of roles to ping when a ticket opens. Closing a ticket locks and archives its thread and posts a Delete ticket button that only members with Manage Threads can use.
 
    <!-- `MOD_LOG_CHANNEL_ID` is optional. Set it to a text channel's ID and the bot posts an embed there when a ticket is opened, closed or deleted. The bot needs View Channel, Send Messages and Embed Links on it. -->
-`GIVEAWAYS_CHANNEL_ID` is optional. Set it to a text channel's ID to turn on `/giveaway` (administrators only). `/giveaway start` posts there with a prize, duration, winner count, optional description, optional minimum entries and an optional public Polycord profile requirement (on by default). Members enter by reacting with 🎉. The bot checks the channel every minute, ends giveaways on time, and picks and announces winners. `/giveaway end` ends one early and `/giveaway reroll` picks new winners. Entries live only in the message's reactions. The bot needs View Channel, Send Messages, Add Reactions and Read Message History there.
+
+   `GIVEAWAYS_CHANNEL_ID` is optional. Set it to a text channel's ID to turn on `/giveaway` (administrators only). `/giveaway start` posts there with a prize, duration, winner count, optional description, optional minimum entries and an optional public Polycord profile requirement (on by default). Members enter by reacting with 🎉. The bot checks the channel every minute, ends giveaways on time, and picks and announces winners. `/giveaway end` ends one early and `/giveaway reroll` picks new winners. Entries live only in the message's reactions. The bot needs View Channel, Send Messages, Add Reactions and Read Message History there.
 
 3. **Build and run**
 
