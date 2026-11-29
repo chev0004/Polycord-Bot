@@ -69,10 +69,19 @@ export default class CommandHandler {
         try {
             console.log("Refreshing application (/) commands.");
             const rest = new REST({ version: "10" }).setToken(config.tokens.discord);
-            const route = isTestInstance
-                ? Routes.applicationGuildCommands(config.ids.client, config.ids.guild)
-                : Routes.applicationCommands(config.ids.client);
-            await rest.put(route, { body: this.commandsArray });
+            const guildRoute = Routes.applicationGuildCommands(config.ids.client, config.ids.guild);
+            const commandsJSON = (inHouse) => this.commands
+                .filter((command) => Boolean(command.inHouse) === inHouse)
+                .map((command) => command.data.toJSON());
+            if (isTestInstance) {
+                await rest.put(guildRoute, { body: this.commandsArray });
+            }
+            else {
+                await rest.put(Routes.applicationCommands(config.ids.client), {
+                    body: commandsJSON(false),
+                });
+                await rest.put(guildRoute, { body: commandsJSON(true) });
+            }
             console.log("Successfully reloaded application (/) commands.");
         }
         catch (error) {

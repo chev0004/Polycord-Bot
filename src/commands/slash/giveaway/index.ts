@@ -98,6 +98,7 @@ export default createCommand(
   },
   {
     adminOnly: true,
+    inHouse: true,
     setup: (builder) =>
       builder
         .addSubcommand((sub) =>
