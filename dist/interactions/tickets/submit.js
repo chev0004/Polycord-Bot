@@ -6,6 +6,7 @@ import { Colors } from "../../constants/Colors.js";
 import { ticketTopics } from "../../utils/tickets.js";
 export default {
     customId: "ticket-submit",
+    inHouse: true,
     async execute(interaction) {
         if (!interaction.isModalSubmit() || !interaction.inCachedGuild())
             return;

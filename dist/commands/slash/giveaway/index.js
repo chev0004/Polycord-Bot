@@ -68,6 +68,7 @@ export default createCommand("giveaway", "Run giveaways in this server", async (
         : "No other eligible entries to pick from.");
 }, {
     adminOnly: true,
+    inHouse: true,
     setup: (builder) => builder
         .addSubcommand((sub) => sub
         .setName("start")

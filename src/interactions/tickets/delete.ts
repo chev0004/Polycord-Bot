@@ -6,6 +6,7 @@ import type { InteractionModule } from "../../handlers/interactionHandler.js";
 
 export default {
   customId: "ticket-delete",
+  inHouse: true,
   async execute(interaction) {
     if (
       !interaction.isButton() ||

@@ -19,6 +19,7 @@ import { ticketTopics } from "../../utils/tickets.js";
 
 export default {
   customId: "ticket-submit",
+  inHouse: true,
   async execute(interaction) {
     if (!interaction.isModalSubmit() || !interaction.inCachedGuild()) return;
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });

@@ -11,6 +11,7 @@ import { findOpenTicket, ticketTopics } from "../../utils/tickets.js";
 
 export default {
   customId: "ticket-open",
+  inHouse: true,
   async execute(interaction) {
     if (!interaction.isButton() || !interaction.inCachedGuild()) return;
     const open = await findOpenTicket(

@@ -23,6 +23,7 @@ export interface CommandDefinition<
 > {
   data: SlashCommandBuilder | SlashCommandSubcommandsOnlyBuilder;
   ownerOnly: boolean;
+  inHouse: boolean;
   execute: (
     interaction: I,
     client: Client<boolean>,
@@ -45,6 +46,7 @@ type CreateCommandType = {
     options?: {
       ownerOnly?: boolean;
       adminOnly?: boolean;
+      inHouse?: boolean;
       guildOnly?: true;
       allowedChannels?: ChannelKey[];
       setup?: (
@@ -65,6 +67,7 @@ type CreateCommandType = {
     options: {
       ownerOnly?: boolean;
       adminOnly?: boolean;
+      inHouse?: boolean;
       guildOnly: false;
       setup?: (
         builder: SlashCommandBuilder,
@@ -100,12 +103,14 @@ export const createCommand: CreateCommandType = <
   {
     ownerOnly = false,
     adminOnly = false,
+    inHouse = false,
     guildOnly = true,
     setup = (builder: SlashCommandBuilder) => builder,
     allowedChannels = [] as ChannelKey[],
   }: {
     ownerOnly?: boolean;
     adminOnly?: boolean;
+    inHouse?: boolean;
     guildOnly?: boolean;
     setup?: (
       builder: SlashCommandBuilder,
@@ -143,6 +148,7 @@ export const createCommand: CreateCommandType = <
   return {
     data,
     ownerOnly,
+    inHouse,
     async execute(
       interaction: ChatInputCommandInteraction<CacheType>,
       client: Client<boolean>,

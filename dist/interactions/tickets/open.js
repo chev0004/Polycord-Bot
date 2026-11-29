@@ -2,6 +2,7 @@ import { LabelBuilder, MessageFlags, ModalBuilder, StringSelectMenuBuilder, Text
 import { findOpenTicket, ticketTopics } from "../../utils/tickets.js";
 export default {
     customId: "ticket-open",
+    inHouse: true,
     async execute(interaction) {
         if (!interaction.isButton() || !interaction.inCachedGuild())
             return;

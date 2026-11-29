@@ -4,6 +4,7 @@ import { Colors } from "../../constants/Colors.js";
 // import { logTicket } from "../../utils/tickets.js";
 export default {
     customId: "ticket-close",
+    inHouse: true,
     async execute(interaction) {
         if (!interaction.isButton() ||
             !interaction.inCachedGuild() ||

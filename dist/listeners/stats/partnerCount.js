@@ -1,6 +1,7 @@
 import { config } from "../../config/env.js";
 import { createListener } from "../../utils/builders/listenerBuilder.js";
 import { errorMessage } from "../../utils/errorMessage.js";
+import { homeChannel } from "../../utils/homeGuild.js";
 import { polycordFetch } from "../../utils/polycord.js";
 const REFRESH_MS = 15 * 60 * 1000;
 const refresh = async (client, channelId) => {
@@ -8,7 +9,7 @@ const refresh = async (client, channelId) => {
     if (!response.ok)
         throw new Error(`Polycord returned ${response.status}`);
     const { total } = (await response.json());
-    const channel = await client.channels.fetch(channelId);
+    const channel = await homeChannel(client, channelId);
     const name = `Partners: ${total}`;
     if (channel?.isVoiceBased() && channel.name !== name) {
         await channel.setName(name);

@@ -12,6 +12,7 @@ import {
 import { config } from "../../config/env.js";
 import { Colors } from "../../constants/Colors.js";
 import { createListener } from "../../utils/builders/listenerBuilder.js";
+import { homeChannel } from "../../utils/homeGuild.js";
 import { polycordUrl } from "../../utils/polycord.js";
 
 const panel = () =>
@@ -41,7 +42,7 @@ const panel = () =>
 export default createListener("Ticket panel", "clientReady", async (client) => {
   const channelId = config.channels.tickets;
   if (!channelId) return;
-  const channel = (await client.channels.fetch(channelId)) as TextChannel;
+  const channel = (await homeChannel(client, channelId)) as TextChannel;
   const messages = await channel.messages.fetch({ limit: 10 });
   const existing = messages.find(
     (message) => message.author.id === client.user.id,

@@ -2,6 +2,7 @@ import { Collection, MessageFlags, } from "discord.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { config } from "../config/env.js";
 import { errorMessage } from "../utils/errorMessage.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,7 +58,8 @@ export default class InteractionHandler {
             return;
         }
         const handler = this.interactions.find((_, key) => interaction.customId.startsWith(key));
-        if (!handler) {
+        if (!handler ||
+            (handler.inHouse && interaction.guildId !== config.ids.guild)) {
             return;
         }
         try {
