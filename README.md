@@ -19,6 +19,7 @@ Public features work in every server and user install:
 
 - `/profile`
 - `/bump`
+- Supporter subscription reports, for subscriptions bought in the app's store
 
 In-house features only run in Polycord's own server, `GUILD_ID`. Their slash commands are registered as guild commands for that server alone, so they never show up in other servers or user installs, and their buttons, modals and listeners ignore every other server:
 
@@ -54,6 +55,8 @@ Staff commands are in-house too. Pass `inHouse: true` to `createCommand` for an 
    <!-- `MOD_LOG_CHANNEL_ID` is optional. Set it to a text channel's ID and the bot posts an embed there when a ticket is opened, closed or deleted. The bot needs View Channel, Send Messages and Embed Links on it. -->
 
    `GIVEAWAYS_CHANNEL_ID` is optional. Set it to a text channel's ID to turn on `/giveaway` (administrators only). `/giveaway start` posts there with a prize, duration, winner count, optional description, optional minimum entries and an optional public Polycord profile requirement (on by default). Members enter by reacting with 🎉. The bot checks the channel every minute, ends giveaways on time, and picks and announces winners. `/giveaway end` ends one early and `/giveaway reroll` picks new winners. Entries live only in the message's reactions. The bot needs View Channel, Send Messages, Add Reactions and Read Message History there.
+
+   `SUPPORTER_SKU_ID` is optional. Set it to the Polycord Supporter subscription SKU's ID and the bot reports that plan's subscriptions to Polycord, which turns them into Supporter. On startup it sends every active subscription, which replaces what Polycord has stored, then sends each start, change, end and refund as Discord reports it. It logs no Discord IDs.
 
 3. **Build and run**
 

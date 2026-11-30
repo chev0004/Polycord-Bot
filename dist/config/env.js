@@ -21,6 +21,7 @@ export const config = {
         guild: process.env.GUILD_ID,
         testGuild: process.env.TEST_GUILD_ID,
         owner: process.env.OWNER_ID,
+        supporterSku: process.env.SUPPORTER_SKU_ID,
     },
     channels: {
         partners: process.env.PARTNERS_CHANNEL_ID,
