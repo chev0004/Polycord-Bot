@@ -3,9 +3,9 @@ import {
   ButtonStyle,
   ContainerBuilder,
   MessageFlags,
+  PermissionFlagsBits,
   resolveColor,
   SectionBuilder,
-  type TextChannel,
   TextDisplayBuilder,
   ThumbnailBuilder,
 } from "discord.js";
@@ -14,6 +14,8 @@ import { Colors } from "../../constants/Colors.js";
 import { createListener } from "../../utils/builders/listenerBuilder.js";
 import { homeChannel } from "../../utils/homeGuild.js";
 import { polycordUrl } from "../../utils/polycord.js";
+
+const openTicketButtonId = "ticket-open";
 
 const panel = () =>
   new ContainerBuilder()
@@ -32,7 +34,7 @@ const panel = () =>
     .addActionRowComponents((row) =>
       row.addComponents(
         new ButtonBuilder()
-          .setCustomId("ticket-open")
+          .setCustomId(openTicketButtonId)
           .setLabel("Open a ticket")
           .setEmoji("🎫")
           .setStyle(ButtonStyle.Primary),
@@ -42,15 +44,38 @@ const panel = () =>
 export default createListener("Ticket panel", "clientReady", async (client) => {
   const channelId = config.channels.tickets;
   if (!channelId) return;
-  const channel = (await homeChannel(client, channelId)) as TextChannel;
-  const messages = await channel.messages.fetch({ limit: 10 });
-  const existing = messages.find(
-    (message) => message.author.id === client.user.id,
-  );
-  const message = {
-    flags: MessageFlags.IsComponentsV2 as const,
+  const channel = await homeChannel(client, channelId);
+  if (
+    !channel?.isTextBased() ||
+    !channel
+      .permissionsFor(client.user)
+      ?.has(PermissionFlagsBits.ReadMessageHistory)
+  ) {
+    return;
+  }
+
+  const pageSize = 100;
+  let before: string | undefined;
+  do {
+    const messages = await channel.messages.fetch({
+      before,
+      limit: pageSize,
+      cache: false,
+    });
+    if (
+      messages.some(
+        (message) =>
+          message.author.id === client.user.id &&
+          message.resolveComponent(openTicketButtonId),
+      )
+    ) {
+      return;
+    }
+    before = messages.size === pageSize ? messages.lastKey() : undefined;
+  } while (before);
+
+  await channel.send({
+    flags: MessageFlags.IsComponentsV2,
     components: [panel()],
-  };
-  await existing?.delete();
-  await channel.send(message);
+  });
 });
