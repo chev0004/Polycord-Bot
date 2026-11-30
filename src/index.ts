@@ -1,7 +1,12 @@
 import "dotenv/config";
 
-import { Client, GatewayIntentBits, type Interaction } from "discord.js";
-import { config } from "./config/env.js";
+import {
+  ActivityType,
+  Client,
+  GatewayIntentBits,
+  type Interaction,
+} from "discord.js";
+import { config, isTestInstance } from "./config/env.js";
 import CommandHandler, {
   type HandlerOptions,
 } from "./handlers/commandHandler.js";
@@ -14,6 +19,11 @@ const DISCORD_TOKEN: string = config.tokens.discord;
 
 const discordClient = new Client({
   intents: [GatewayIntentBits.Guilds],
+  presence: {
+    activities: isTestInstance
+      ? []
+      : [{ name: "/profile | polycord.net", type: ActivityType.Custom }],
+  },
 });
 
 const sharedOptions: HandlerOptions = {
