@@ -227,17 +227,16 @@ export default class CommandHandler {
         `Error executing ${interaction.commandName}:`,
         errorMessage(error),
       );
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({
-          content: "There was an error while executing this command!",
-          flags: MessageFlags.Ephemeral,
-        });
-      } else {
-        await interaction.reply({
-          content: "There was an error while executing this command!",
-          flags: MessageFlags.Ephemeral,
-        });
-      }
+      const failure = {
+        content: "There was an error while executing this command!",
+        flags: MessageFlags.Ephemeral,
+      } as const;
+      await (interaction.replied || interaction.deferred
+        ? interaction.followUp(failure)
+        : interaction.reply(failure)
+      ).catch((replyError: unknown) => {
+        console.error("Error reply failed:", errorMessage(replyError));
+      });
     }
   }
 }

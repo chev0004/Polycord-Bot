@@ -6,7 +6,7 @@ import { Colors } from "../../../constants/Colors.js";
 import { createCommand } from "../../../utils/builders/commandBuilder.js";
 import { errorMessage } from "../../../utils/errorMessage.js";
 import { polycordFetch, polycordLink, polycordNotice, } from "../../../utils/polycord.js";
-const REPLY_GRACE_MS = 2000;
+const REPLY_DEADLINE_MS = 1500;
 const DIRECT_UPLOAD_BYTES = 1_000_000;
 const loadCard = async (discordUserId) => {
     const lookup = await polycordFetch(`/api/bot/profile-card?discordUserId=${discordUserId}`).catch((error) => {
@@ -42,7 +42,11 @@ const loadCard = async (discordUserId) => {
 };
 export default createCommand("profile", "Post your Polycord profile card", async (interaction) => {
     const loading = loadCard(interaction.user.id);
-    const early = await Promise.race([loading, delay(REPLY_GRACE_MS)]);
+    const age = Math.max(0, Date.now() - interaction.createdTimestamp);
+    const early = await Promise.race([
+        loading,
+        delay(Math.max(0, REPLY_DEADLINE_MS - age)),
+    ]);
     if (!early)
         await interaction.deferReply();
     const card = early ?? (await loading);

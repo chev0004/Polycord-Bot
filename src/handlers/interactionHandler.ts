@@ -111,19 +111,17 @@ export default class InteractionHandler {
         `Error executing interaction for ${interaction.customId}:`,
         errorMessage(error),
       );
-      if (interaction.deferred || interaction.replied) {
-        await interaction.followUp({
-          content:
-            "このインタラクションの実行中にエラーが発生しました。\nThere was an error while executing this interaction!",
-          flags: MessageFlags.Ephemeral,
-        });
-      } else {
-        await interaction.reply({
-          content:
-            "このインタラクションの実行中にエラーが発生しました。\nThere was an error while executing this interaction!",
-          flags: MessageFlags.Ephemeral,
-        });
-      }
+      const failure = {
+        content:
+          "このインタラクションの実行中にエラーが発生しました。\nThere was an error while executing this interaction!",
+        flags: MessageFlags.Ephemeral,
+      } as const;
+      await (interaction.deferred || interaction.replied
+        ? interaction.followUp(failure)
+        : interaction.reply(failure)
+      ).catch((replyError: unknown) => {
+        console.error("Error reply failed:", errorMessage(replyError));
+      });
     }
   }
 }
