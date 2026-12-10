@@ -30,6 +30,7 @@ export const config = {
         giveaways: process.env.GIVEAWAYS_CHANNEL_ID,
     },
     roles: {
+        supporter: process.env.SUPPORTER_ROLE_ID,
         tickets: process.env.TICKET_ROLE_IDS,
     },
     urls: {
