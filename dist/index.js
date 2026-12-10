@@ -42,6 +42,9 @@ discordClient.on("interactionCreate", async (interaction) => {
         await interactionHandler.handleInteraction(interaction);
     }
 });
+discordClient.on("error", (error) => {
+    console.error("Client error:", errorMessage(error));
+});
 process.on("unhandledRejection", (error) => {
     console.error("Unhandled rejection:", errorMessage(error));
 });
