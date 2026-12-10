@@ -18,7 +18,11 @@ import { polycordFetch } from "./utils/polycord.js";
 const DISCORD_TOKEN: string = config.tokens.discord;
 
 const discordClient = new Client({
-  intents: [GatewayIntentBits.Guilds],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+  ],
   presence: {
     activities: isTestInstance
       ? []

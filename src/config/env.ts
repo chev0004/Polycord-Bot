@@ -34,6 +34,7 @@ export const config = {
     giveaways: process.env.GIVEAWAYS_CHANNEL_ID as string,
   } as Record<string, string>,
   roles: {
+    supporter: process.env.SUPPORTER_ROLE_ID as string,
     tickets: process.env.TICKET_ROLE_IDS as string,
   } as Record<string, string>,
   urls: {
