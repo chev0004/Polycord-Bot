@@ -11,7 +11,7 @@ import {
   polycordNotice,
 } from "../../../utils/polycord.js";
 
-const REPLY_GRACE_MS = 2000;
+const REPLY_DEADLINE_MS = 1500;
 const DIRECT_UPLOAD_BYTES = 1_000_000;
 
 const loadCard = async (discordUserId: string) => {
@@ -71,7 +71,11 @@ export default createCommand(
   "Post your Polycord profile card",
   async (interaction) => {
     const loading = loadCard(interaction.user.id);
-    const early = await Promise.race([loading, delay(REPLY_GRACE_MS)]);
+    const age = Math.max(0, Date.now() - interaction.createdTimestamp);
+    const early = await Promise.race([
+      loading,
+      delay(Math.max(0, REPLY_DEADLINE_MS - age)),
+    ]);
     if (!early) await interaction.deferReply();
     const card = early ?? (await loading);
 
