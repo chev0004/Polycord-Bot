@@ -17,7 +17,12 @@ export default createListener("Member role", "clientReady", async (client) => {
         }
     });
     const guild = await client.guilds.fetch(config.ids.guild);
-    for (const member of (await guild.members.fetch()).values()) {
-        await giveRole(member).catch(logFailure);
-    }
+    let after;
+    do {
+        const members = await guild.members.list({ limit: 1000, after });
+        for (const member of members.values()) {
+            await giveRole(member).catch(logFailure);
+        }
+        after = members.size === 1000 ? members.lastKey() : undefined;
+    } while (after);
 });
