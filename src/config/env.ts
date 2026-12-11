@@ -35,6 +35,7 @@ export const config = {
   } as Record<string, string>,
   roles: {
     supporter: process.env.SUPPORTER_ROLE_ID as string,
+    member: process.env.MEMBER_ROLE_ID as string,
     tickets: process.env.TICKET_ROLE_IDS as string,
   } as Record<string, string>,
   urls: {
