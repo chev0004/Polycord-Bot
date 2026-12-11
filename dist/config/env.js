@@ -31,6 +31,7 @@ export const config = {
     },
     roles: {
         supporter: process.env.SUPPORTER_ROLE_ID,
+        member: process.env.MEMBER_ROLE_ID,
         tickets: process.env.TICKET_ROLE_IDS,
     },
     urls: {
