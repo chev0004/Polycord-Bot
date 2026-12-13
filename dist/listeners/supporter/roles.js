@@ -1,7 +1,7 @@
 import { config } from "../../config/env.js";
 import { createListener } from "../../utils/builders/listenerBuilder.js";
 import { errorMessage } from "../../utils/errorMessage.js";
-import { holdsSupporterRole, isSupporterPurchase, reportAllMembers, reportPurchase, reportRole, } from "../../utils/supporter.js";
+import { holdsSupporterRole, isSupporterPurchase, reportAllMembers, reportPurchase, reportRecentPurchases, reportRole, } from "../../utils/supporter.js";
 const logFailure = (error) => console.error("Supporter role report failed:", errorMessage(error));
 export default createListener("Supporter roles", "clientReady", (client) => {
     if (!config.roles.supporter)
@@ -24,5 +24,8 @@ export default createListener("Supporter roles", "clientReady", (client) => {
     });
     reportAllMembers(client)
         .then((count) => console.log(`Reported ${count} Supporter role holders to Polycord.`))
+        .catch(logFailure);
+    reportRecentPurchases(client)
+        .then((count) => console.log(`Reported ${count} recent Supporter purchases to Polycord.`))
         .catch(logFailure);
 });
