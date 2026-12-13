@@ -2,6 +2,7 @@ import { MessageType, } from "discord.js";
 import { config } from "../config/env.js";
 import { polycordFetch } from "./polycord.js";
 const PAGE_SIZE = 100;
+const PURCHASE_WINDOW_MS = 32 * 24 * 60 * 60 * 1000;
 const report = async (event) => {
     const response = await polycordFetch("/api/bot/supporter", {
         method: "POST",
@@ -55,6 +56,27 @@ export const reportPurchase = (message) => report({
     discordUserId: message.author.id,
     messageId: message.id,
 });
+export const reportRecentPurchases = async (client) => {
+    const guild = await client.guilds.fetch(config.ids.guild);
+    const channel = guild.systemChannel;
+    if (!channel)
+        return 0;
+    const since = Date.now() - PURCHASE_WINDOW_MS;
+    const purchases = [];
+    let before;
+    for (;;) {
+        const page = await channel.messages.fetch({ limit: PAGE_SIZE, before });
+        const recent = page.filter((message) => message.createdTimestamp >= since && isSupporterPurchase(message));
+        purchases.push(...recent.values());
+        const oldest = page.last();
+        if (!oldest || page.size < PAGE_SIZE || oldest.createdTimestamp < since) {
+            break;
+        }
+        before = oldest.id;
+    }
+    await Promise.all(purchases.map(reportPurchase));
+    return purchases.length;
+};
 export const reportAllMembers = async (client) => {
     const guild = await client.guilds.fetch(config.ids.guild);
     const role = await guild.roles.fetch(config.roles.supporter);

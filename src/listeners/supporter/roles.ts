@@ -6,6 +6,7 @@ import {
   isSupporterPurchase,
   reportAllMembers,
   reportPurchase,
+  reportRecentPurchases,
   reportRole,
 } from "../../utils/supporter.js";
 
@@ -33,6 +34,11 @@ export default createListener("Supporter roles", "clientReady", (client) => {
   reportAllMembers(client)
     .then((count) =>
       console.log(`Reported ${count} Supporter role holders to Polycord.`),
+    )
+    .catch(logFailure);
+  reportRecentPurchases(client)
+    .then((count) =>
+      console.log(`Reported ${count} recent Supporter purchases to Polycord.`),
     )
     .catch(logFailure);
 });
