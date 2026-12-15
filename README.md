@@ -17,7 +17,7 @@ Discord bot for Polycord.
 
 Public features work in every server and user install:
 
-- `/profile`
+- `/profile` (optionally pick another member with `user`)
 - `/bump`
 - Supporter subscription reports, for subscriptions bought in the app's store
 
