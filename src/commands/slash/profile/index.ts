@@ -14,7 +14,7 @@ import {
 const REPLY_DEADLINE_MS = 1500;
 const DIRECT_UPLOAD_BYTES = 1_000_000;
 
-const loadCard = async (discordUserId: string) => {
+const loadCard = async (discordUserId: string, isOther: boolean) => {
   const lookup = await polycordFetch(
     `/api/bot/profile-card?discordUserId=${discordUserId}`,
   ).catch((error: unknown) => {
@@ -25,12 +25,18 @@ const loadCard = async (discordUserId: string) => {
     return {
       notice:
         lookup?.status === 404
-          ? polycordNotice(
-              Colors.polycord,
-              "No public profile yet",
-              "Create a Polycord profile or make yours public, then post your card with /profile.",
-              ["Set up profile", "/en/profile"],
-            )
+          ? isOther
+            ? polycordNotice(
+                Colors.polycord,
+                "No public profile",
+                "That member doesn't have a public Polycord profile.",
+              )
+            : polycordNotice(
+                Colors.polycord,
+                "No public profile yet",
+                "Create a Polycord profile or make yours public, then post your card with /profile.",
+                ["Set up profile", "/en/profile"],
+              )
           : polycordNotice(
               Colors.cherry,
               "Polycord couldn't be reached",
@@ -53,7 +59,7 @@ const loadCard = async (discordUserId: string) => {
     return {
       notice: polycordNotice(
         Colors.cherry,
-        "Your card couldn't be drawn",
+        "The card couldn't be drawn",
         "Try again in a moment.",
       ),
     };
@@ -70,7 +76,11 @@ export default createCommand(
   "profile",
   "Post your Polycord profile card",
   async (interaction) => {
-    const loading = loadCard(interaction.user.id);
+    const target = interaction.options.getUser("user");
+    const loading = loadCard(
+      (target ?? interaction.user).id,
+      target !== null && target.id !== interaction.user.id,
+    );
     const age = Math.max(0, Date.now() - interaction.createdTimestamp);
     const early = await Promise.race([
       loading,
@@ -107,6 +117,7 @@ export default createCommand(
           }
         : { content: cardUrl }),
       components: [polycordLink("View profile", profilePath)],
+      allowedMentions: { parse: [] },
     };
     if (!interaction.deferred && image.byteLength <= DIRECT_UPLOAD_BYTES) {
       await interaction.reply(message);
@@ -115,5 +126,15 @@ export default createCommand(
     if (!interaction.deferred) await interaction.deferReply();
     await interaction.editReply(message);
   },
-  { guildOnly: false },
+  {
+    guildOnly: false,
+    setup: (builder) => {
+      builder.addUserOption((option) =>
+        option
+          .setName("user")
+          .setDescription("Whose profile card to post, yours by default"),
+      );
+      return builder;
+    },
+  },
 );
