@@ -1,5 +1,5 @@
 import { loadAvatar } from "./avatar.js";
-import { discordCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill, } from "./card/renderer.generated.js";
+import { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill, } from "./card/renderer.generated.js";
 import { startTimer } from "./timing.js";
 export const render = async (lookup, fallbackAvatarUrl) => {
     const phases = {};
@@ -13,12 +13,12 @@ export const render = async (lookup, fallbackAvatarUrl) => {
         }
     };
     const card = discordCardFromLookup(lookup, new Date());
-    const extension = discordCardExtension(card);
+    const extension = botCardExtension(card);
     const elapsed = startTimer();
     const avatar = await loadAvatar([card.data.avatarUrl, fallbackAvatarUrl]);
     phases.avatar = elapsed();
     card.data.avatarUrl = avatar ?? undefined;
-    const bytes = extension === "gif"
+    const bytes = extension === "webp"
         ? await renderDiscordCardAnimation(card, measure)
         : await renderDiscordCardStill(card, measure);
     return {

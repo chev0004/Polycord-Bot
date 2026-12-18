@@ -21,7 +21,7 @@ test("a single target draws a PNG at the card size without any request", async (
   assert.deepEqual(fetches, []);
 });
 
-test("several targets draw a looping GIF with moving frames", async () => {
+test("several targets draw a looping WebP with 25 fps transitions", async () => {
   const card = await render(
     lookup({
       targetLanguages: [
@@ -30,15 +30,17 @@ test("several targets draw a looping GIF with moving frames", async () => {
       ],
     }),
   );
-  assert.equal(card.extension, "gif");
+  assert.equal(card.extension, "webp");
   const meta = await sharp(card.bytes, { pages: -1 }).metadata();
-  assert.equal(meta.format, "gif");
+  assert.equal(meta.format, "webp");
   assert.equal(meta.width, 934);
   assert.equal(meta.pageHeight, 320);
   assert.equal(meta.loop, 0);
   assert.ok(meta.pages > 20);
+  assert.ok(meta.delay.every((delay) => delay > 0 && delay % 40 === 0));
+  assert.equal(meta.delay.reduce((a, b) => a + b), 5600);
   const first = await sharp(card.bytes, { page: 0 }).raw().toBuffer();
-  const later = await sharp(card.bytes, { page: meta.pages - 1 })
+  const later = await sharp(card.bytes, { page: Math.floor(meta.pages / 2) })
     .raw()
     .toBuffer();
   assert.ok(!first.equals(later));
@@ -49,12 +51,18 @@ test("Now Playing spins even with a single target at 25 fps", async () => {
     lookup({ discordSupporterRole: true, discordCard: "now-playing" }),
   );
   const meta = await sharp(card.bytes, { animated: true }).metadata();
+  assert.equal(card.extension, "webp");
+  assert.equal(meta.format, "webp");
   assert.equal(meta.pages, 200);
   assert.equal(meta.loop, 0);
   assert.ok(meta.delay.every((delay) => delay === 40));
-  const first = await sharp(card.bytes, { page: 0 }).raw().toBuffer();
-  const later = await sharp(card.bytes, { page: 50 }).raw().toBuffer();
-  assert.ok(!first.equals(later));
+  const record = (page) =>
+    sharp(card.bytes, { page })
+      .extract({ left: 162, top: 100, width: 120, height: 120 })
+      .raw()
+      .toBuffer();
+  const [first, quarterTurn] = await Promise.all([record(0), record(50)]);
+  assert.ok(!first.equals(quarterTurn));
 });
 
 test("a free profile keeps the free entitlement limits", async () => {

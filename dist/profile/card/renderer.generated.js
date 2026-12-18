@@ -176,7 +176,7 @@ function __awaiter(thisArg, _arguments, P, generator) {
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) {
             try {
-                step2(generator.next(value));
+                step(generator.next(value));
             }
             catch (e2) {
                 reject(e2);
@@ -184,16 +184,16 @@ function __awaiter(thisArg, _arguments, P, generator) {
         }
         function rejected(value) {
             try {
-                step2(generator["throw"](value));
+                step(generator["throw"](value));
             }
             catch (e2) {
                 reject(e2);
             }
         }
-        function step2(result) {
+        function step(result) {
             result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
-        step2((generator = generator.apply(thisArg, _arguments || [])).next());
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 }
 function __generator(thisArg, body) {
@@ -207,10 +207,10 @@ function __generator(thisArg, body) {
     }), g2;
     function verb(n2) {
         return function (v) {
-            return step2([n2, v]);
+            return step([n2, v]);
         };
     }
-    function step2(op) {
+    function step(op) {
         if (f3)
             throw new TypeError("Generator is already executing.");
         while (g2 && (g2 = 0, op[0] && (_ = 0)), _)
@@ -369,13 +369,13 @@ function __asyncGenerator(thisArg, _arguments, generator) {
     }
     function resume(n2, v) {
         try {
-            step2(g2[n2](v));
+            step(g2[n2](v));
         }
         catch (e2) {
             settle(q[0][3], e2);
         }
     }
-    function step2(r2) {
+    function step(r2) {
         r2.value instanceof __await ? Promise.resolve(r2.value.v).then(fulfill, reject) : settle(q[0][2], r2);
     }
     function fulfill(value) {
@@ -9234,6 +9234,15 @@ var color = new Float64Array(4);
 var sample = ({ width, height, pixels }, x, y2) => {
     const left = Math.floor(x);
     const top = Math.floor(y2);
+    if (x === left && y2 === top) {
+        const at = (top * width + left) * 4;
+        const alpha = pixels[at + 3] / 255;
+        color[0] = pixels[at] * alpha;
+        color[1] = pixels[at + 1] * alpha;
+        color[2] = pixels[at + 2] * alpha;
+        color[3] = alpha;
+        return color;
+    }
     color.fill(0);
     for (let corner = 0; corner < 4; corner++) {
         const column = left + (corner & 1);
@@ -9310,7 +9319,7 @@ var bezier = (x1, y1, x2, y2) => {
             return 1;
         let low = 0;
         let high = 1;
-        for (let step2 = 0; step2 < 20; step2++) {
+        for (let step = 0; step < 20; step++) {
             const middle = (low + high) / 2;
             if (curve(x1, x2, middle) < progress)
                 low = middle;
@@ -9324,11 +9333,11 @@ var ease = bezier(0.25, 0.1, 0.25, 1);
 var rise = bezier(0.2, 0.8, 0.2, 1);
 var beatAt = (time, count) => {
     const position = time + SETTLED;
-    const step2 = Math.floor(position / DISCORD_CARD_CYCLE);
+    const step = Math.floor(position / DISCORD_CARD_CYCLE);
     return {
         time,
-        active: step2 % count,
-        previous: (step2 + count - 1) % count,
+        active: step % count,
+        previous: (step + count - 1) % count,
         elapsed: count > 1 ? position % DISCORD_CARD_CYCLE : DISCORD_CARD_CYCLE
     };
 };
@@ -9374,271 +9383,10 @@ var cycling = (em, { varies = false } = {}) => async (stage) => {
         }
     };
 };
-var WIDTH2 = DISCORD_CARD_WIDTH;
-var HEIGHT2 = DISCORD_CARD_HEIGHT;
-var FULL = { x: 0, y: 0, width: WIDTH2, height: HEIGHT2 };
-var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-var SOLID_RADIUS = 2;
-var SOLID_SHARE = 3e-3;
-var CLEAR = 32768;
-var step = (value) => Math.min(252, Math.max(4, Math.round((value - 4) / 8) * 8 + 4));
-var solidColors = (frame) => {
-    const pixels = new Uint32Array(frame.buffer, frame.byteOffset, WIDTH2 * HEIGHT2);
-    const counts2 = /* @__PURE__ */ new Map();
-    for (let y2 = SOLID_RADIUS; y2 < HEIGHT2 - SOLID_RADIUS; y2++) {
-        for (let x = SOLID_RADIUS; x < WIDTH2 - SOLID_RADIUS; x++) {
-            const color2 = pixels[y2 * WIDTH2 + x];
-            if (color2 >>> 24 !== 255)
-                continue;
-            let solid = true;
-            for (let dy = -SOLID_RADIUS; solid && dy <= SOLID_RADIUS; dy++)
-                for (let dx = -SOLID_RADIUS; solid && dx <= SOLID_RADIUS; dx++)
-                    solid = pixels[(y2 + dy) * WIDTH2 + x + dx] === color2;
-            if (solid)
-                counts2.set(color2, (counts2.get(color2) ?? 0) + 1);
-        }
-    }
-    return [...counts2].filter(([, count]) => count >= SOLID_SHARE * WIDTH2 * HEIGHT2).map(([color2]) => color2);
-};
-var levels = (frame) => {
-    const solid = solidColors(frame);
-    const table = new Uint8Array(3 * 16 * 256);
-    for (let channel = 0; channel < 3; channel++) {
-        const anchors = [
-            ... /* @__PURE__ */new Set([
-                0,
-                ...solid.map((color2) => color2 >>> 8 * channel & 255),
-                255
-            ])
-        ].sort((a2, b) => a2 - b).map((value) => [value, value % 255 ? step(value) : value]);
-        for (let at = 0; at < anchors.length - 1; at++) {
-            const [from, start] = anchors[at];
-            const [to, end] = anchors[at + 1];
-            for (let value = from; value <= to; value++) {
-                const curved = start + (end - start) * (value - from) / (to - from);
-                for (let threshold = 0; threshold < 16; threshold++)
-                    table[(channel * 16 + threshold) * 256 + value] = Math.min(31, Math.max(0, Math.floor((curved - 4) / 8 + (BAYER[threshold] + 0.5) / 16)));
-            }
-        }
-    }
-    return table;
-};
-var snap = (frame, table, shown, { x, y: y2, width, height }) => {
-    const keys = new Uint16Array(width * height);
-    for (let row = 0, at = 0; row < height; row++) {
-        for (let column = 0; column < width; column++, at++) {
-            const position = (y2 + row) * WIDTH2 + x + column;
-            const index = position * 4;
-            const threshold = (y2 + row & 3) << 2 | x + column & 3;
-            const key = frame[index + 3] < 128 ? CLEAR : table[threshold * 256 + frame[index]] << 10 | table[(16 + threshold) * 256 + frame[index + 1]] << 5 | table[(32 + threshold) * 256 + frame[index + 2]];
-            keys[at] = key === shown[position] ? CLEAR : key;
-            shown[position] = key;
-        }
-    }
-    return keys;
-};
-var channelOf = (key, channel) => key >> 10 - 5 * channel & 31;
-var spread = (keys) => {
-    let widest2 = { channel: 0, range: 0 };
-    for (let channel = 0; channel < 3; channel++) {
-        let low = 31;
-        let high = 0;
-        for (const key of keys) {
-            const value = channelOf(key, channel);
-            if (value < low)
-                low = value;
-            if (value > high)
-                high = value;
-        }
-        if (high - low > widest2.range)
-            widest2 = { channel, range: high - low };
-    }
-    return { keys, ...widest2 };
-};
 var counts = new Uint32Array(1 << 16);
-var medianCut = (colors, slots) => {
-    const boxes = [spread(colors)];
-    while (boxes.length < slots) {
-        const widest2 = boxes.reduce((best, box, at) => box.range > boxes[best].range ? at : best, 0);
-        const { keys, channel, range } = boxes[widest2];
-        if (!range)
-            break;
-        keys.sort((a2, b) => channelOf(a2, channel) - channelOf(b, channel));
-        const total = keys.reduce((sum, key) => sum + counts[key], 0);
-        let cut = 1;
-        for (let half = counts[keys[0]]; half < total / 2; half += counts[keys[cut++]])
-            ;
-        cut = Math.min(cut, keys.length - 1);
-        boxes.splice(widest2, 1, spread(keys.slice(0, cut)), spread(keys.slice(cut)));
-    }
-    return boxes.map(({ keys }) => keys);
-};
-var palette = (keys) => {
-    const colors = [];
-    let clear = false;
-    for (const key of keys) {
-        if (key === CLEAR)
-            clear = true;
-        else if (counts[key]++ === 0)
-            colors.push(key);
-    }
-    const groups = colors.length + Number(clear) > 256 ? medianCut(colors, 256 - Number(clear)) : colors.map((key) => [key]);
-    const lookup = new Uint8Array(1 << 16);
-    const entries = groups.map((group, index) => {
-        let weight = 0;
-        const sums = [0, 0, 0];
-        for (const key of group) {
-            weight += counts[key];
-            for (let channel = 0; channel < 3; channel++)
-                sums[channel] += channelOf(key, channel) * counts[key];
-            lookup[key] = index;
-        }
-        return sums.map((sum) => Math.round(sum / weight) * 8 + 4);
-    });
-    for (const key of colors)
-        counts[key] = 0;
-    if (clear) {
-        lookup[CLEAR] = entries.length;
-        entries.push([0, 0, 0]);
-    }
-    return { entries, lookup, clear };
-};
 var codes = new Int32Array(4096 << 8);
 var stamps = new Int32Array(4096 << 8);
-var generation = 0;
-var compress = (indices, minimum) => {
-    const clear = 1 << minimum;
-    const bytes = new Uint8Array(indices.length * 2 + 16);
-    let length = 0;
-    let buffer = 0;
-    let filled = 0;
-    let size = minimum + 1;
-    let next = clear + 2;
-    const write = (code) => {
-        buffer |= code << filled;
-        filled += size;
-        for (; filled >= 8; filled -= 8, buffer >>>= 8)
-            bytes[length++] = buffer;
-    };
-    const reset = () => {
-        generation++;
-        size = minimum + 1;
-        next = clear + 2;
-    };
-    write(clear);
-    reset();
-    let prefix = indices[0];
-    for (let at2 = 1; at2 < indices.length; at2++) {
-        const key = prefix << 8 | indices[at2];
-        if (stamps[key] === generation) {
-            prefix = codes[key];
-            continue;
-        }
-        write(prefix);
-        if (next === 4096) {
-            write(clear);
-            reset();
-        }
-        else {
-            if (next >= 1 << size)
-                size++;
-            stamps[key] = generation;
-            codes[key] = next++;
-        }
-        prefix = indices[at2];
-    }
-    write(prefix);
-    write(clear + 1);
-    if (filled)
-        bytes[length++] = buffer;
-    const blocks = new Uint8Array(length + Math.ceil(length / 255) + 1);
-    let at = 0;
-    for (let start = 0; start < length; start += 255) {
-        const block = bytes.subarray(start, Math.min(length, start + 255));
-        blocks[at++] = block.length;
-        blocks.set(block, at);
-        at += block.length;
-    }
-    return blocks;
-};
-var word = (value) => [value & 255, value >> 8];
-var image = (keys, box) => {
-    const { entries, lookup, clear } = palette(keys);
-    const bits = Math.max(1, Math.ceil(Math.log2(entries.length)));
-    const indices = new Uint8Array(keys.length);
-    for (let at = 0; at < keys.length; at++)
-        indices[at] = lookup[keys[at]];
-    const colors = new Uint8Array(3 << bits);
-    colors.set(entries.flat());
-    return {
-        clear: clear ? entries.length - 1 : -1,
-        bytes: Buffer.concat([
-            Uint8Array.from([
-                44,
-                ...word(box.x),
-                ...word(box.y),
-                ...word(box.width),
-                ...word(box.height),
-                128 | bits - 1
-            ]),
-            colors,
-            Uint8Array.from([Math.max(2, bits)]),
-            compress(indices, Math.max(2, bits))
-        ])
-    };
-};
-var control = (clear, delay) => Uint8Array.from([
-    33,
-    249,
-    4,
-    4 | Number(clear >= 0),
-    ...delay,
-    Math.max(0, clear),
-    0
-]);
-var DOT = { x: 0, y: 0, width: 1, height: 1 };
 var BASE_PARTS = [0, 1, 2, 3].map((part) => `base-${part}.bin`);
-var encodeFrames = (count, paint, delay, from = 0, to = count) => {
-    const first = paint(0);
-    const table = levels(first);
-    const shown = new Uint16Array(WIDTH2 * HEIGHT2).fill(CLEAR);
-    let previous = from ? paint(from - 1) : first;
-    if (from)
-        snap(previous, table, shown, FULL);
-    let time = 0;
-    for (let index = 0; index < from; index++)
-        time += delay(index);
-    const frames = [];
-    for (let index = from; index < to; time += delay(index++)) {
-        const next = paint(index);
-        const box = index === from ? index ? changedBox(next, previous) ?? DOT : FULL : next !== previous && changedBox(next, previous);
-        previous = next;
-        if (box)
-            frames.push({ ...image(snap(next, table, shown, box), box), time });
-    }
-    const centiseconds = (ms) => Math.round(ms / 10);
-    return Buffer.concat(frames.flatMap(({ bytes, clear, time: start }, at) => [
-        control(clear, word(centiseconds(frames[at + 1]?.time ?? time) - centiseconds(start))),
-        bytes
-    ]));
-};
-var joinFrames = (parts) => Buffer.concat([
-    Buffer.from("GIF89a", "ascii"),
-    Uint8Array.from([...word(WIDTH2), ...word(HEIGHT2), 0, 0, 0]),
-    Uint8Array.from([
-        33,
-        255,
-        11,
-        ...Buffer.from("NETSCAPE2.0", "ascii"),
-        3,
-        1,
-        0,
-        0,
-        0
-    ]),
-    ...parts,
-    Uint8Array.from([59])
-]);
 var FIRST_CONTROL = 13 + 19;
 // src/features/Profile/DiscordCard/image/render.tsx
 import { loadChineseFonts, loadFigtree, loadMono, loadZen } from "./fonts.js";
@@ -9788,35 +9536,35 @@ var Brand = ({ color: color2, size, style }) => /* @__PURE__ */ (0, import_jsx_r
     },
     children: "Polycord.net"
 });
-var Kicker = ({ children, palette: palette2, style }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+var Kicker = ({ children, palette, style }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
     style: {
         fontSize: 13,
         fontWeight: 700,
         letterSpacing: "0.12em",
         textTransform: "uppercase",
-        color: palette2.subtle,
+        color: palette.subtle,
         ...style
     },
     children
 });
-var Row = ({ icon, palette: palette2, size = 18, iconSize = 24, children }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+var Row = ({ icon, palette, size = 18, iconSize = 24, children }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
     style: {
         display: "flex",
         alignItems: "center",
         gap: 12,
         height: iconSize + 3,
         fontSize: size,
-        color: palette2.soft
+        color: palette.soft
     },
     children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { path: icon, size: iconSize, color: palette2.primary }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { path: icon, size: iconSize, color: palette.primary }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "flex", whiteSpace: "pre" }, children })
     ]
 });
 var Strong = ({ children }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#fff", fontWeight: 600 }, children });
-var ScheduleRow = ({ data, palette: palette2, size, iconSize }) => data.availability ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Row, {
+var ScheduleRow = ({ data, palette, size, iconSize }) => data.availability ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Row, {
     icon: ICONS.schedule,
-    palette: palette2,
+    palette,
     size,
     iconSize,
     children: [
@@ -9837,9 +9585,9 @@ var ClockLine = ({ parts, time }) => {
 var clockLineWidth = (parts, time, measure, style) => {
     return measure([...parts, time].filter(Boolean).join(" \xB7 "), style);
 };
-var LocationRow = ({ data, palette: palette2, size = 18, iconSize, label = "" }) => data.country || data.time ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Row, {
+var LocationRow = ({ data, palette, size = 18, iconSize, label = "" }) => data.country || data.time ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Row, {
     icon: ICONS.location,
-    palette: palette2,
+    palette,
     size,
     iconSize,
     children: [
@@ -9849,7 +9597,7 @@ var LocationRow = ({ data, palette: palette2, size = 18, iconSize, label = "" })
         data.time ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Clock, { time: data.time }) : null
     ]
 }) : null;
-var Chips = ({ tags, palette: palette2, measure, max, small = false, background, color: color2, style }) => {
+var Chips = ({ tags, palette, measure, max, small = false, background, color: color2, style }) => {
     if (!tags.length)
         return null;
     const size = small ? 13 : 15;
@@ -9880,11 +9628,11 @@ var Chips = ({ tags, palette: palette2, measure, max, small = false, background,
                 height: small ? 26 : 32,
                 padding: `0 ${padding}px`,
                 borderRadius: 9999,
-                border: `1.5px solid ${palette2.dark}`,
+                border: `1.5px solid ${palette.dark}`,
                 background: background ?? "transparent",
                 fontSize: size,
                 fontWeight: 500,
-                color: color2 ?? palette2.light,
+                color: color2 ?? palette.light,
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -9896,11 +9644,11 @@ var Chips = ({ tags, palette: palette2, measure, max, small = false, background,
         }, tag))
     });
 };
-var Segments = ({ steps, palette: palette2, width, height = 12, off = palette2.darker, continuous = false }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, width, height }, children: [0, 1, 2, 3].map((segment) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+var Segments = ({ steps, palette, width, height = 12, off = palette.darker, continuous = false }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, width, height }, children: [0, 1, 2, 3].map((segment) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
         style: {
             flex: 1,
             borderRadius: 9999,
-            background: segment < steps ? palette2.fill : off,
+            background: segment < steps ? palette.fill : off,
             ...continuous && {
                 backgroundSize: `${width}px ${height}px`,
                 backgroundPosition: `${-segment * ((width + 6) / 4)}px 0`
@@ -9981,7 +9729,7 @@ var fitLines = (measure, text) => {
     const size = double > single ? double : single;
     return { lines, size };
 };
-var BleedName = ({ data, palette: palette2, measure, scale = 1 }) => {
+var BleedName = ({ data, palette, measure, scale = 1 }) => {
     const { lines, size } = fitLines(measure, data.native.script);
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", {
         style: {
@@ -9996,12 +9744,12 @@ var BleedName = ({ data, palette: palette2, measure, scale = 1 }) => {
             lineHeight: 1,
             letterSpacing: "-0.04em",
             whiteSpace: "nowrap",
-            color: palette2.primary
+            color: palette.primary
         },
         children: lines.map((line) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: line }, line))
     });
 };
-var BleedImage = ({ data, active, ink = () => 0, palette: palette2, measure, t: t3 }) => {
+var BleedImage = ({ data, active, ink = () => 0, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const { lines, size } = fitLines(measure, data.native.script);
     const label = t3("nativeWith", { language: data.native.name });
@@ -10020,18 +9768,18 @@ var BleedImage = ({ data, active, ink = () => 0, palette: palette2, measure, t: 
             width: 934,
             height: 320,
             borderRadius: 24,
-            background: palette2.deep,
+            background: palette.deep,
             overflow: "hidden"
         },
         children: [
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(BleedName, {
                 data,
-                palette: palette2,
+                palette,
                 measure,
                 scale
             }),
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Kicker, {
-                palette: palette2,
+                palette,
                 style: { position: "absolute", left: LABEL_LEFT, top: bottom - 8 },
                 children: label
             }),
@@ -10046,16 +9794,16 @@ var BleedImage = ({ data, active, ink = () => 0, palette: palette2, measure, t: 
                     height: tallest + 15.6
                 },
                 children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Kicker, { palette: palette2, style: { paddingLeft: 4 }, children: t3("learningLevel", { level: target.level }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Kicker, { palette, style: { paddingLeft: 4 }, children: t3("learningLevel", { level: target.level }) }),
                     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", {
                         style: {
                             fontSize: fit2(target.name),
                             fontWeight: 900,
                             lineHeight: 1,
                             letterSpacing: "-0.04em",
-                            color: palette2.deep,
+                            color: palette.deep,
                             WebkitTextStrokeWidth: 4,
-                            WebkitTextStrokeColor: palette2.primary,
+                            WebkitTextStrokeColor: palette.primary,
                             whiteSpace: "nowrap"
                         },
                         children: target.name
@@ -10096,7 +9844,7 @@ var BleedImage = ({ data, active, ink = () => 0, palette: palette2, measure, t: 
                         style: {
                             maxWidth: 240,
                             fontSize: 16,
-                            color: palette2.soft,
+                            color: palette.soft,
                             marginTop: 2,
                             whiteSpace: "nowrap",
                             overflow: "hidden",
@@ -10106,7 +9854,7 @@ var BleedImage = ({ data, active, ink = () => 0, palette: palette2, measure, t: 
                     }),
                     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Chips, {
                         tags: data.tags,
-                        palette: palette2,
+                        palette,
                         measure,
                         max: 240,
                         small: true,
@@ -10120,7 +9868,7 @@ var BleedImage = ({ data, active, ink = () => 0, palette: palette2, measure, t: 
                             marginTop: "auto",
                             fontSize: 15,
                             lineHeight: 1.5,
-                            color: palette2.soft
+                            color: palette.soft
                         },
                         children: [
                             data.availability ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: data.availability.text }) : null,
@@ -10148,7 +9896,7 @@ var MARGIN = { x: 10, y: 20 };
 var glide = bezier(0.7, 0, 0.2, 1.3);
 var topHeight = (tags) => tags.length ? 52 : 50;
 var slot = (index) => STEP * (index % PAGE + 1);
-var Cursor = ({ palette: palette2, label, style }) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", {
+var Cursor = ({ palette, label, style }) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", {
     "data-motion": "cursor",
     style: {
         display: "flex",
@@ -10157,7 +9905,7 @@ var Cursor = ({ palette: palette2, label, style }) => /* @__PURE__ */ (0, import
         width: 122,
         height: 104,
         borderRadius: 12,
-        boxShadow: `0 0 0 3px ${palette2.primary}, 0 0 0 7px ${palette2.deep}`,
+        boxShadow: `0 0 0 3px ${palette.primary}, 0 0 0 7px ${palette.deep}`,
         ...style
     },
     children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", {
@@ -10166,8 +9914,8 @@ var Cursor = ({ palette: palette2, label, style }) => /* @__PURE__ */ (0, import
             top: -15,
             padding: "1px 8px",
             borderRadius: 3,
-            background: palette2.fill,
-            color: palette2.ink,
+            background: palette.fill,
+            color: palette.ink,
             fontSize: 12,
             fontWeight: 900,
             fontStyle: "italic"
@@ -10225,11 +9973,11 @@ var Tile = ({ background, label, labelColor, children }) => /* @__PURE__ */ (0, 
         })
     ]
 });
-var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var CharacterSelectImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const page = Math.floor(active / PAGE) * PAGE;
     const id = Math.min(210, Math.max(measure(data.name.toUpperCase(), { size: 28, weight: 900 }), measure(data.handle, { size: 14 })));
-    const word2 = target?.name.toUpperCase() ?? "";
+    const word = target?.name.toUpperCase() ?? "";
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", {
         style: {
             display: "flex",
@@ -10237,7 +9985,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
             height: 320,
             borderRadius: 24,
             overflow: "hidden",
-            background: palette2.deep
+            background: palette.deep
         },
         children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", {
@@ -10270,7 +10018,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                         children: data.initials
                     }),
                     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Brand, {
-                        color: palette2.ink,
+                        color: palette.ink,
                         size: 15,
                         style: { position: "absolute", left: 18, bottom: 14 }
                     })
@@ -10293,7 +10041,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                             gap: 12,
                             fontSize: 14,
                             lineHeight: 1.45,
-                            color: palette2.subtle
+                            color: palette.subtle
                         },
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", {
@@ -10321,7 +10069,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                                     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", {
                                         style: {
                                             fontSize: 14,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             whiteSpace: "nowrap",
                                             overflow: "hidden",
                                             textOverflow: "ellipsis"
@@ -10341,7 +10089,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                                 children: [
                                     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chips, {
                                         tags: data.tags,
-                                        palette: palette2,
+                                        palette,
                                         measure,
                                         max: RIGHT - 12 - id,
                                         small: true
@@ -10363,16 +10111,16 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                         },
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Tile, {
-                                background: palette2.fill,
+                                background: palette.fill,
                                 label: t3("homeNative"),
-                                labelColor: palette2.ink2,
+                                labelColor: palette.ink2,
                                 children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", {
                                     style: {
                                         fontFamily: languageFont(data.native.code),
                                         fontWeight: 700,
                                         fontSize: fitSize(measure, data.native.script, { size: 30 }, 94),
                                         lineHeight: 1,
-                                        color: palette2.ink,
+                                        color: palette.ink,
                                         whiteSpace: "nowrap"
                                     },
                                     children: data.native.script
@@ -10381,7 +10129,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                             data.targets.slice(page, page + PAGE).map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Tile, {
                                 background: "#1e2328",
                                 label: item.name,
-                                labelColor: palette2.soft,
+                                labelColor: palette.soft,
                                 children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", {
                                     style: {
                                         fontSize: 34,
@@ -10393,7 +10141,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                                 })
                             }, item.code)),
                             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Cursor, {
-                                palette: palette2,
+                                palette,
                                 label: t3("player"),
                                 style: { left: slot(active), top: 0 }
                             })
@@ -10410,14 +10158,14 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", {
                                 style: {
-                                    fontSize: fitSize(measure, word2, { size: 46, weight: 900, spacing: -0.01 }, 360),
+                                    fontSize: fitSize(measure, word, { size: 46, weight: 900, spacing: -0.01 }, 360),
                                     fontWeight: 900,
                                     fontStyle: "italic",
                                     letterSpacing: "-0.01em",
                                     lineHeight: 1,
                                     whiteSpace: "nowrap"
                                 },
-                                children: word2
+                                children: word
                             }),
                             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", {
                                 style: {
@@ -10431,14 +10179,14 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
                                         style: {
                                             fontSize: 13,
                                             fontWeight: 700,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             textTransform: "uppercase"
                                         },
                                         children: t3("levelShort", { level: target.level })
                                     }),
                                     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Segments, {
                                         steps: target.steps,
-                                        palette: palette2,
+                                        palette,
                                         width: 140,
                                         height: 10,
                                         off: "#2b3138",
@@ -10457,7 +10205,7 @@ var CharacterSelectImage = ({ data, active, palette: palette2, measure, t: t3 })
 var import_jsx_runtime4 = __toESM(require_jsx_runtime());
 var RIGHT_COLUMN = 387.6;
 var ClassicImage = (props) => {
-    const { data, active, palette: palette2, measure, t: t3 } = props;
+    const { data, active, palette, measure, t: t3 } = props;
     const target = data.targets[active];
     return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", {
         style: {
@@ -10466,7 +10214,7 @@ var ClassicImage = (props) => {
             width: 934,
             height: 320,
             borderRadius: 28,
-            background: palette2.surface,
+            background: palette.surface,
             overflow: "hidden"
         },
         children: [
@@ -10478,10 +10226,10 @@ var ClassicImage = (props) => {
                     top: 0,
                     width: 934,
                     height: 96,
-                    background: palette2.fill
+                    background: palette.fill
                 },
                 children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Brand, {
-                    color: palette2.ink,
+                    color: palette.ink,
                     size: 20,
                     style: { position: "absolute", right: 28, top: 26 }
                 })
@@ -10494,7 +10242,7 @@ var ClassicImage = (props) => {
                     position: "absolute",
                     left: 40,
                     top: 40,
-                    boxShadow: `0 0 0 8px ${palette2.surface}`
+                    boxShadow: `0 0 0 8px ${palette.surface}`
                 }
             }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", {
@@ -10527,7 +10275,7 @@ var ClassicImage = (props) => {
                                 },
                                 children: data.name
                             }),
-                            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { style: { fontSize: 18, color: palette2.soft, marginTop: 2 }, children: data.handle }),
+                            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { style: { fontSize: 18, color: palette.soft, marginTop: 2 }, children: data.handle }),
                             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { display: "flex", gap: 10, marginTop: 14 }, children: [
                                     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", {
                                         style: {
@@ -10537,8 +10285,8 @@ var ClassicImage = (props) => {
                                             height: 38,
                                             padding: "0 14px",
                                             borderRadius: 9999,
-                                            background: palette2.fill,
-                                            color: palette2.ink,
+                                            background: palette.fill,
+                                            color: palette.ink,
                                             fontSize: 17,
                                             fontWeight: 600,
                                             minWidth: 0,
@@ -10558,8 +10306,8 @@ var ClassicImage = (props) => {
                                             height: 38,
                                             padding: "0 14px",
                                             borderRadius: 9999,
-                                            background: palette2.darker,
-                                            color: palette2.light,
+                                            background: palette.darker,
+                                            color: palette.light,
                                             fontSize: 17,
                                             fontWeight: 600,
                                             flexShrink: 0,
@@ -10593,7 +10341,7 @@ var ClassicImage = (props) => {
                             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LocationRow, { ...props, label: t3("currently", { time: "" }) }),
                             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Chips, {
                                 tags: data.tags,
-                                palette: palette2,
+                                palette,
                                 measure,
                                 max: RIGHT_COLUMN
                             })
@@ -10606,7 +10354,7 @@ var ClassicImage = (props) => {
 };
 // src/features/Profile/DiscordCard/image/layouts/diagonal.tsx
 var import_jsx_runtime5 = __toESM(require_jsx_runtime());
-var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var DiagonalImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const fit2 = (name) => fitSize(measure, name, { size: 60, weight: 900, spacing: -0.03 }, 330);
     const tallest = Math.max(0, ...data.targets.map(({ name }) => fit2(name)));
@@ -10617,7 +10365,7 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             width: 934,
             height: 320,
             borderRadius: 24,
-            background: palette2.surface,
+            background: palette.surface,
             overflow: "hidden"
         },
         children: [
@@ -10628,7 +10376,7 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     top: 0,
                     width: 541.72,
                     height: 320,
-                    background: palette2.fill
+                    background: palette.fill
                 }
             }),
             /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", {
@@ -10639,7 +10387,7 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                 style: { position: "absolute", left: 0, top: 0 },
                 children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("polygon", {
                     points: "541.72,0 544,0 544,320 392.28,320",
-                    fill: palette2.surface
+                    fill: palette.surface
                 })
             }),
             /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", {
@@ -10651,10 +10399,10 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     left: 40,
                     top: 34,
                     maxWidth: 380,
-                    color: palette2.ink
+                    color: palette.ink
                 },
                 children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Brand, { color: palette2.ink, size: 14, style: { marginBottom: 6 } }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Brand, { color: palette.ink, size: 14, style: { marginBottom: 6 } }),
                     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", {
                         style: {
                             fontSize: 30,
@@ -10669,7 +10417,7 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", {
                         style: {
                             fontSize: 16,
-                            color: palette2.ink2,
+                            color: palette.ink2,
                             whiteSpace: "nowrap",
                             overflow: "hidden",
                             textOverflow: "ellipsis"
@@ -10685,10 +10433,10 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     position: "absolute",
                     left: 40,
                     bottom: 30,
-                    color: palette2.ink
+                    color: palette.ink
                 },
                 children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Kicker, { palette: palette2, style: { color: palette2.ink2 }, children: t3("nativeWith", { language: data.native.name }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Kicker, { palette, style: { color: palette.ink2 }, children: t3("nativeWith", { language: data.native.name }) }),
                     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", {
                         style: {
                             fontFamily: languageFont(data.native.code),
@@ -10710,7 +10458,7 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     position: "absolute",
                     left: 402,
                     top: 95,
-                    boxShadow: `0 0 0 8px ${palette2.surface}`
+                    boxShadow: `0 0 0 8px ${palette.surface}`
                 }
             }),
             /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", {
@@ -10724,18 +10472,18 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     maxWidth: 342,
                     fontSize: 15,
                     lineHeight: 1.5,
-                    color: palette2.soft
+                    color: palette.soft
                 },
                 children: [
                     data.availability ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: data.availability.text }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ClockLine, { parts: [data.country], time: data.time }),
                     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Chips, {
                         tags: data.tags,
-                        palette: palette2,
+                        palette,
                         measure,
                         max: 342,
                         small: true,
-                        background: palette2.surface,
+                        background: palette.surface,
                         style: { justifyContent: "flex-end", marginTop: 10 }
                     })
                 ]
@@ -10750,7 +10498,7 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     bottom: 30
                 },
                 children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Kicker, { palette: palette2, children: t3("learning") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Kicker, { palette, children: t3("learning") }),
                     /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", {
                         "data-motion": "cycle",
                         style: {
@@ -10771,7 +10519,7 @@ var DiagonalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                 },
                                 children: target.name
                             }),
-                            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: { fontSize: 17, color: palette2.soft, marginTop: 4 }, children: target.level })
+                            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: { fontSize: 17, color: palette.soft, marginTop: 4 }, children: target.level })
                         ]
                     })
                 ]
@@ -10788,8 +10536,8 @@ var BARS = [
     [6, 1],
     [11, 4]
 ];
-var Field = ({ label, palette: palette2, width, children }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 9, width }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Kicker, { palette: palette2, style: { fontSize: 12 }, children: label }),
+var Field = ({ label, palette, width, children }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 9, width }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Kicker, { palette, style: { fontSize: 12 }, children: label }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", {
             style: {
                 fontSize: 18,
@@ -10802,7 +10550,7 @@ var Field = ({ label, palette: palette2, width, children }) => /* @__PURE__ */ (
         })
     ] });
 var route = (item) => [item.name, item.level].filter(Boolean).join(" \xB7 ");
-var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var ExchangePassImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const destination = Math.ceil(Math.max(0, ...data.targets.flatMap((item) => [
         measure(item.code, { size: 72, weight: 900, spacing: -0.02 }),
@@ -10811,7 +10559,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
     const dots = {
         flex: 1,
         height: 2,
-        backgroundImage: `linear-gradient(90deg, ${palette2.dark} 50%, transparent 50%)`,
+        backgroundImage: `linear-gradient(90deg, ${palette.dark} 50%, transparent 50%)`,
         backgroundSize: "4px 2px"
     };
     const interests = fitTags(measure, data.tags, { size: 18, weight: 600 }, MAIN);
@@ -10825,7 +10573,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                 height: 320,
                 viewBox: "0 0 934 320",
                 style: { position: "absolute", left: 0, top: 0 },
-                children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: SHAPE, fill: palette2.surface })
+                children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: SHAPE, fill: palette.surface })
             }),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", {
                 style: {
@@ -10833,7 +10581,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                     flexDirection: "column",
                     width: 694,
                     padding: "28px 36px",
-                    borderRight: `2px dashed ${palette2.dark}`
+                    borderRight: `2px dashed ${palette.dark}`
                 },
                 children: [
                     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", {
@@ -10844,7 +10592,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                         },
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Brand, { color: "#fff", size: 16 }),
-                            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Kicker, { palette: palette2, style: { fontSize: 18, fontWeight: 800 }, children: t3("passTitle") })
+                            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Kicker, { palette, style: { fontSize: 18, fontWeight: 800 }, children: t3("passTitle") })
                         ]
                     }),
                     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", {
@@ -10869,7 +10617,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                                         style: {
                                             fontSize: 16,
                                             fontWeight: 500,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             marginTop: 8
                                         },
                                         children: t3("nativeSuffix", { language: data.native.name })
@@ -10879,7 +10627,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                                 style: { display: "flex", alignItems: "center", gap: 8, flex: 1 },
                                 children: [
                                     /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: dots }),
-                                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "flex", transform: "rotate(90deg)" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { path: ICONS.flight, size: 30, color: palette2.primary }) }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "flex", transform: "rotate(90deg)" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { path: ICONS.flight, size: 30, color: palette.primary }) }),
                                     /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: dots })
                                 ]
                             }),
@@ -10890,7 +10638,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                                     flexDirection: "column",
                                     alignItems: "flex-end",
                                     width: destination,
-                                    color: palette2.primary,
+                                    color: palette.primary,
                                     whiteSpace: "nowrap"
                                 },
                                 children: [
@@ -10907,7 +10655,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                                         style: {
                                             fontSize: 16,
                                             fontWeight: 500,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             marginTop: 8
                                         },
                                         children: route(target)
@@ -10917,11 +10665,11 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                         ]
                     }),
                     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", gap: 20, marginTop: "auto" }, children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("passenger"), palette: palette2, width: 182.9, children: data.name }),
-                            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("handleLabel"), palette: palette2, width: 166.3, children: data.handle }),
-                            data.availability ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("freeTime"), palette: palette2, width: 232.8, children: data.availability.text }) : null
+                            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("passenger"), palette, width: 182.9, children: data.name }),
+                            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("handleLabel"), palette, width: 166.3, children: data.handle }),
+                            data.availability ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("freeTime"), palette, width: 232.8, children: data.availability.text }) : null
                         ] }),
-                    data.tags.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "flex", marginTop: 19 }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("interests"), palette: palette2, width: MAIN, children: interests }) }) : null
+                    data.tags.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "flex", marginTop: 19 }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Field, { label: t3("interests"), palette, width: MAIN, children: interests }) }) : null
                 ]
             }),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", {
@@ -10950,7 +10698,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                         },
                         children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Clock, { time: data.time })
                     }) : null,
-                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Kicker, { palette: palette2, style: { fontSize: 12 }, children: data.time ? t3("localTimeIn", { country: data.country }) : data.country }),
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Kicker, { palette, style: { fontSize: 12 }, children: data.time ? t3("localTimeIn", { country: data.country }) : data.country }),
                     /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", {
                         "aria-hidden": "true",
                         width: 180,
@@ -10962,7 +10710,7 @@ var ExchangePassImage = ({ data, active, palette: palette2, measure, t: t3 }) =>
                             y: 0,
                             width,
                             height: 40,
-                            fill: palette2.primary
+                            fill: palette.primary
                         }, `${period}-${x}`)))
                     })
                 ]
@@ -10989,7 +10737,7 @@ var Bubble = ({ label, greeting, code, style, labelColor, motion }) => /* @__PUR
             })
         ]
     }) });
-var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var GreetingImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const learning = 44 + Math.max(0, ...data.targets.flatMap((item) => [
         measure(t3("learningWith", { language: item.name }).toUpperCase(), {
@@ -11007,7 +10755,7 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             height: 320,
             borderRadius: 28,
             overflow: "hidden",
-            background: palette2.surface
+            background: palette.surface
         },
         children: [
             /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", {
@@ -11017,8 +10765,8 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     gap: 6,
                     width: 300,
                     padding: 32,
-                    background: palette2.deep,
-                    borderRight: `1px solid ${palette2.dark}`
+                    background: palette.deep,
+                    borderRight: `1px solid ${palette.dark}`
                 },
                 children: [
                     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Avatar, {
@@ -11041,7 +10789,7 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", {
                         style: {
                             fontSize: 18,
-                            color: palette2.soft,
+                            color: palette.soft,
                             whiteSpace: "nowrap",
                             overflow: "hidden",
                             textOverflow: "ellipsis"
@@ -11058,7 +10806,7 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                         children: [
                             data.availability ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Row, {
                                 icon: ICONS.schedule,
-                                palette: palette2,
+                                palette,
                                 size: 17,
                                 iconSize: 22,
                                 children: [
@@ -11068,7 +10816,7 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                             }) : null,
                             data.country || data.time ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Row, {
                                 icon: ICONS.location,
-                                palette: palette2,
+                                palette,
                                 size: 17,
                                 iconSize: 22,
                                 children: [
@@ -11092,13 +10840,13 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                 },
                 children: [
                     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Bubble, {
-                        label: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Kicker, { palette: palette2, style: { color: palette2.ink2 }, children: t3("nativeWith", { language: data.native.name }) }),
+                        label: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Kicker, { palette, style: { color: palette.ink2 }, children: t3("nativeWith", { language: data.native.name }) }),
                         greeting: data.native.greeting,
                         code: data.native.code,
-                        labelColor: palette2.ink,
+                        labelColor: palette.ink,
                         style: {
                             alignSelf: "flex-start",
-                            background: palette2.fill,
+                            background: palette.fill,
                             borderTopLeftRadius: 26,
                             borderTopRightRadius: 26,
                             borderBottomRightRadius: 26,
@@ -11107,13 +10855,13 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     }),
                     target ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Bubble, {
                         motion: "cycle",
-                        label: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Kicker, { palette: palette2, children: t3("learningWith", { language: target.name }) }),
+                        label: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Kicker, { palette, children: t3("learningWith", { language: target.name }) }),
                         greeting: target.greeting,
                         code: target.code,
                         style: {
                             alignSelf: "flex-end",
                             minWidth: learning,
-                            background: palette2.darker,
+                            background: palette.darker,
                             borderTopLeftRadius: 26,
                             borderTopRightRadius: 26,
                             borderBottomRightRadius: 8,
@@ -11122,7 +10870,7 @@ var GreetingImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Chips, {
                         tags: data.tags,
-                        palette: palette2,
+                        palette,
                         measure,
                         max: 570,
                         small: true,
@@ -11176,9 +10924,9 @@ var metalMotion = async (stage) => {
         }
     };
 };
-var MetalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var MetalImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
-    const groove = palette2.ink === "#fff" ? "rgba(255, 255, 255, 0.28)" : "rgba(17, 17, 17, 0.28)";
+    const groove = palette.ink === "#fff" ? "rgba(255, 255, 255, 0.28)" : "rgba(17, 17, 17, 0.28)";
     const number = { size: 38, spacing: 0.12, mono: true };
     return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", {
         style: {
@@ -11200,7 +10948,7 @@ var MetalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     width: 934,
                     height: 320,
                     opacity: 0.06,
-                    backgroundImage: `linear-gradient(115deg, transparent 52%, ${palette2.primary} 52%, ${palette2.primary} 64%, transparent 64%, transparent 68%, ${palette2.primary} 68%, ${palette2.primary} 70%, transparent 70%)`
+                    backgroundImage: `linear-gradient(115deg, transparent 52%, ${palette.primary} 52%, ${palette.primary} 64%, transparent 64%, transparent 68%, ${palette.primary} 68%, ${palette.primary} 70%, transparent 70%)`
                 }
             }),
             /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", {
@@ -11257,7 +11005,7 @@ var MetalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                     width: 62,
                                     height: 48,
                                     borderRadius: 9,
-                                    background: palette2.fill,
+                                    background: palette.fill,
                                     overflow: "hidden"
                                 },
                                 children: [
@@ -11444,7 +11192,7 @@ var MetalImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
 };
 // src/features/Profile/DiscordCard/image/layouts/mirror.tsx
 var import_jsx_runtime9 = __toESM(require_jsx_runtime());
-var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var MirrorImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const fit2 = (name) => fitSize(measure, name, { size: 60, weight: 900, spacing: -0.03 }, 300);
     const tallest = Math.max(0, ...data.targets.map(({ name }) => fit2(name)));
@@ -11462,7 +11210,7 @@ var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             height: 320,
             padding: "0 48px 28px",
             borderRadius: 24,
-            background: palette2.surface
+            background: palette.surface
         },
         children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Brand, {
@@ -11478,20 +11226,20 @@ var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     width: side
                 },
                 children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Kicker, { palette: palette2, children: t3("speaks") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Kicker, { palette, children: t3("speaks") }),
                     /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", {
                         style: {
                             fontFamily: languageFont(data.native.code),
                             fontWeight: 700,
                             fontSize: fitSize(measure, data.native.script, { size: 72 }, 300),
                             lineHeight: 1.05,
-                            color: palette2.primary,
+                            color: palette.primary,
                             marginTop: 6,
                             whiteSpace: "nowrap"
                         },
                         children: data.native.script
                     }),
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { fontSize: 17, color: palette2.soft, marginTop: 8 }, children: t3("nativeSuffix", { language: data.native.name }) })
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { fontSize: 17, color: palette.soft, marginTop: 8 }, children: t3("nativeSuffix", { language: data.native.name }) })
                 ]
             }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", {
@@ -11507,7 +11255,7 @@ var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                         size: 140,
                         fontSize: 48,
                         style: {
-                            boxShadow: `0 0 0 6px ${palette2.surface}, 0 0 0 10px ${palette2.primary}`
+                            boxShadow: `0 0 0 6px ${palette.surface}, 0 0 0 10px ${palette.primary}`
                         }
                     }),
                     /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", {
@@ -11526,7 +11274,7 @@ var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                         style: {
                             maxWidth: 260,
                             fontSize: 16,
-                            color: palette2.soft,
+                            color: palette.soft,
                             marginTop: 2,
                             whiteSpace: "nowrap",
                             overflow: "hidden",
@@ -11544,7 +11292,7 @@ var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     width: side
                 },
                 children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Kicker, { palette: palette2, children: t3("learning") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Kicker, { palette, children: t3("learning") }),
                     target ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", {
                         "data-motion": "cycle",
                         style: {
@@ -11565,7 +11313,7 @@ var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                 },
                                 children: target.name
                             }),
-                            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { fontSize: 17, color: palette2.soft, marginTop: 8 }, children: target.level })
+                            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { fontSize: 17, color: palette.soft, marginTop: 8 }, children: target.level })
                         ]
                     }) : null
                 ]
@@ -11581,14 +11329,14 @@ var MirrorImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     right: 0,
                     bottom: 20,
                     fontSize: 15,
-                    color: palette2.subtle
+                    color: palette.subtle
                 },
                 children: [
                     data.availability ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: data.availability.text }) : null,
                     data.country || data.time ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ClockLine, { parts: [data.country], time: data.time }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Chips, {
                         tags: data.tags,
-                        palette: palette2,
+                        palette,
                         measure,
                         max: 934 - footerWidth,
                         small: true
@@ -11712,7 +11460,7 @@ var Track = ({ code, children, level, color: color2, codeColor, bold = false }) 
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: { fontSize: 15 }, children: level })
     ]
 });
-var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure, t: t3 }) => {
+var NowPlayingImage = ({ data, active, lit = active, palette, measure, t: t3 }) => {
     const page = Math.floor(active / PAGE2) * PAGE2;
     const schedule = data.availability ? measure(data.availability.text, { size: 14 }) + 12 : 0;
     return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", {
@@ -11724,7 +11472,7 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
             height: 320,
             padding: "32px 40px 32px 32px",
             borderRadius: 24,
-            background: palette2.deep,
+            background: palette.deep,
             overflow: "hidden"
         },
         children: [
@@ -11770,7 +11518,7 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
                             size: 124,
                             fontSize: 44,
                             style: {
-                                boxShadow: `0 0 0 5px #0a0b0c, 0 0 0 7px ${palette2.primary}`
+                                boxShadow: `0 0 0 5px #0a0b0c, 0 0 0 7px ${palette.primary}`
                             }
                         })
                     ]
@@ -11791,7 +11539,7 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
                             alignItems: "center"
                         },
                         children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Kicker, { palette: palette2, children: t3("nowPlaying") }),
+                            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Kicker, { palette, children: t3("nowPlaying") }),
                             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Brand, { color: "#fff", size: 13 })
                         ]
                     }),
@@ -11813,7 +11561,7 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
                             display: "flex",
                             flexShrink: 0,
                             fontSize: 16,
-                            color: palette2.soft,
+                            color: palette.soft,
                             marginTop: 2,
                             overflow: "hidden"
                         },
@@ -11827,11 +11575,11 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
                             marginTop: 14
                         },
                         children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Track, { code: "A1", level: t3("native"), color: palette2.soft, children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Track, { code: "A1", level: t3("native"), color: palette.soft, children: [
                                     data.native.script !== data.native.name ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", {
                                         style: {
                                             fontFamily: languageFont(data.native.code),
-                                            color: palette2.primary
+                                            color: palette.primary
                                         },
                                         children: `${data.native.script} `
                                     }) : null,
@@ -11843,8 +11591,8 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
                                 children: data.targets.slice(page, page + PAGE2).map((track, index) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Track, {
                                     code: `B${page + index + 1}`,
                                     level: track.level,
-                                    color: page + index === lit ? "#fff" : palette2.subtle,
-                                    codeColor: page + index === active ? palette2.primary : void 0,
+                                    color: page + index === lit ? "#fff" : palette.subtle,
+                                    codeColor: page + index === active ? palette.primary : void 0,
                                     bold: page + index === active,
                                     children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: track.name })
                                 }, track.code))
@@ -11865,19 +11613,19 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
                                     display: "flex",
                                     height: 4,
                                     borderRadius: 2,
-                                    background: palette2.darker,
+                                    background: palette.darker,
                                     overflow: "hidden"
                                 },
                                 children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", {
                                     "data-motion": "bar",
-                                    style: { width: RIGHT2, height: 4, background: palette2.fill }
+                                    style: { width: RIGHT2, height: 4, background: palette.fill }
                                 })
                             }),
                             /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 12 }, children: [
                                     data.availability ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", {
                                         style: {
                                             fontSize: 14,
-                                            color: palette2.subtle,
+                                            color: palette.subtle,
                                             whiteSpace: "nowrap"
                                         },
                                         children: data.availability.text
@@ -11891,11 +11639,11 @@ var NowPlayingImage = ({ data, active, lit = active, palette: palette2, measure,
                                         },
                                         children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Chips, {
                                             tags: data.tags,
-                                            palette: palette2,
+                                            palette,
                                             measure,
                                             max: RIGHT2 - schedule,
                                             small: true,
-                                            color: palette2.subtle
+                                            color: palette.subtle
                                         })
                                     })
                                 ] })
@@ -12125,7 +11873,7 @@ var RINGS = [200, 300, 420];
 var SPIN2 = 1e3;
 var SLOT = 80;
 var easeInOutCubic = (progress) => progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
-var Chip = ({ code, x, y: y2, native = false, palette: palette2, measure }) => {
+var Chip = ({ code, x, y: y2, native = false, palette, measure }) => {
     const width = measure(code, { size: 14, weight: 800, spacing: 0.06 }) + 25;
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", {
         "data-motion": native ? void 0 : "chips",
@@ -12142,15 +11890,15 @@ var Chip = ({ code, x, y: y2, native = false, palette: palette2, measure }) => {
             fontSize: 14,
             fontWeight: 800,
             letterSpacing: "0.06em",
-            background: native ? palette2.fill : palette2.darker,
-            color: native ? palette2.ink : palette2.light,
-            border: `1.5px solid ${native ? palette2.primary : palette2.dark}`
+            background: native ? palette.fill : palette.darker,
+            color: native ? palette.ink : palette.light,
+            border: `1.5px solid ${native ? palette.primary : palette.dark}`
         },
         children: code
     });
 };
 var orbitMotion = async (stage) => {
-    const { data, count, palette: palette2, measure } = stage;
+    const { data, count, palette, measure } = stage;
     const { targets } = data;
     const base = await stage.shot();
     const slide = await slides(stage, 16);
@@ -12160,7 +11908,7 @@ var orbitMotion = async (stage) => {
             code,
             x: index * SLOT + SLOT / 2,
             y: 15,
-            palette: palette2,
+            palette,
             measure
         }, code)) }), width, 30);
     const chips = targets.map((_, index) => cropSprite(sheet, width, {
@@ -12183,7 +11931,7 @@ var orbitMotion = async (stage) => {
         }
     };
 };
-var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var OrbitImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const count = data.targets.length;
     const fit2 = (name) => fitSize(measure, name, { size: 56, weight: 900, spacing: -0.03 }, 300);
@@ -12197,7 +11945,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             height: 320,
             padding: "36px 40px 46px",
             borderRadius: 24,
-            background: palette2.surface,
+            background: palette.surface,
             overflow: "hidden"
         },
         children: [
@@ -12209,7 +11957,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     width: size,
                     height: size,
                     borderRadius: 9999,
-                    border: `1.5px solid ${withAlpha(palette2.primary, 0.16)}`
+                    border: `1.5px solid ${withAlpha(palette.primary, 0.16)}`
                 }
             }, size)),
             /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Avatar, {
@@ -12220,7 +11968,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     position: "absolute",
                     left: CENTER_X2 - 75,
                     top: CENTER_Y2 - 75,
-                    boxShadow: `0 0 0 8px ${palette2.surface}, 0 0 0 10px ${palette2.primary}`
+                    boxShadow: `0 0 0 8px ${palette.surface}, 0 0 0 10px ${palette.primary}`
                 }
             }),
             /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Chip, {
@@ -12228,7 +11976,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                 x: CENTER_X2,
                 y: CENTER_Y2 - 100,
                 native: true,
-                palette: palette2,
+                palette,
                 measure
             }),
             data.targets.map((item, index) => {
@@ -12237,7 +11985,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     code: item.code,
                     x: CENTER_X2 + RADIUS * Math.cos(radians),
                     y: CENTER_Y2 + RADIUS * Math.sin(radians),
-                    palette: palette2,
+                    palette,
                     measure
                 }, item.code);
             }),
@@ -12264,7 +12012,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                             display: "flex",
                             maxWidth: 540,
                             fontSize: 16,
-                            color: palette2.soft,
+                            color: palette.soft,
                             marginTop: 4,
                             overflow: "hidden"
                         },
@@ -12275,7 +12023,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     }),
                     /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Chips, {
                         tags: data.tags,
-                        palette: palette2,
+                        palette,
                         measure,
                         max: CENTER_X2 - RADIUS - 80,
                         small: true,
@@ -12291,14 +12039,14 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                 },
                 children: [
                     /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", alignItems: "baseline", gap: 16 }, children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Kicker, { palette: palette2, style: { width: 92, flexShrink: 0 }, children: t3("native") }),
+                            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Kicker, { palette, style: { width: 92, flexShrink: 0 }, children: t3("native") }),
                             /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", {
                                 style: {
                                     fontFamily: languageFont(data.native.code),
                                     fontWeight: 700,
                                     fontSize: fitSize(measure, data.native.script, { size: 64 }, 380),
                                     lineHeight: 1.05,
-                                    color: palette2.primary,
+                                    color: palette.primary,
                                     whiteSpace: "nowrap"
                                 },
                                 children: data.native.script
@@ -12313,7 +12061,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                         },
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Kicker, {
-                                palette: palette2,
+                                palette,
                                 style: {
                                     width: 92,
                                     flexShrink: 0,
@@ -12338,7 +12086,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                     /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", {
                                         style: {
                                             fontSize: 17,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             marginBottom: fit2(target.name) * 0.2 - 4.25
                                         },
                                         children: target.level
@@ -12356,7 +12104,7 @@ var OrbitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
 var import_jsx_runtime12 = (
 // biome-ignore lint/performance/noImgElement: Satori renders plain img elements
 __toESM(require_jsx_runtime()));
-var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var PhotoImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", {
         style: {
@@ -12365,7 +12113,7 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             height: 320,
             borderRadius: 24,
             overflow: "hidden",
-            background: palette2.surface
+            background: palette.surface
         },
         children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", {
@@ -12416,7 +12164,7 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", {
                         style: {
                             fontSize: 18,
-                            color: palette2.soft,
+                            color: palette.soft,
                             marginTop: 4,
                             marginRight: 130,
                             whiteSpace: "nowrap",
@@ -12427,7 +12175,7 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     }),
                     /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Chips, {
                         tags: data.tags,
-                        palette: palette2,
+                        palette,
                         measure,
                         max: 534,
                         small: true,
@@ -12442,7 +12190,7 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                         },
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 16 }, children: [
-                                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Kicker, { palette: palette2, style: { width: 110 }, children: t3("speaks") }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Kicker, { palette, style: { width: 110 }, children: t3("speaks") }),
                                     /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", {
                                         style: {
                                             display: "flex",
@@ -12454,7 +12202,7 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                             data.native.script !== data.native.name ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", {
                                                 style: {
                                                     fontFamily: languageFont(data.native.code),
-                                                    color: palette2.primary
+                                                    color: palette.primary
                                                 },
                                                 children: `${data.native.script} `
                                             }) : null,
@@ -12463,7 +12211,7 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                     })
                                 ] }),
                             /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 16 }, children: [
-                                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Kicker, { palette: palette2, style: { width: 110 }, children: t3("learning") }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Kicker, { palette, style: { width: 110 }, children: t3("learning") }),
                                     target ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", {
                                         "data-motion": "cycle",
                                         style: {
@@ -12479,7 +12227,7 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                                 style: {
                                                     fontSize: 17,
                                                     fontWeight: 500,
-                                                    color: palette2.soft
+                                                    color: palette.soft
                                                 },
                                                 children: `\xB7 ${target.level}`
                                             }) : null
@@ -12494,11 +12242,11 @@ var PhotoImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                             gap: 28,
                             marginTop: 20,
                             paddingTop: 16,
-                            borderTop: `1px solid ${palette2.line}`
+                            borderTop: `1px solid ${palette.line}`
                         },
                         children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ScheduleRow, { data, palette: palette2, size: 16, iconSize: 20 }),
-                            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(LocationRow, { data, palette: palette2, size: 16, iconSize: 20 })
+                            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ScheduleRow, { data, palette, size: 16, iconSize: 20 }),
+                            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(LocationRow, { data, palette, size: 16, iconSize: 20 })
                         ]
                     })
                 ]
@@ -12554,10 +12302,10 @@ var rankMotion = async (stage) => {
     };
 };
 var RankImage = (props) => {
-    const { data, active, palette: palette2, measure, t: t3 } = props;
+    const { data, active, palette, measure, t: t3 } = props;
     const target = data.targets[active];
     const codes2 = Math.max(0, ...data.targets.map(({ code }) => measure(code, { size: 15, weight: 800, spacing: 0.06 }) + 20));
-    const levels2 = Math.max(LEVEL, ...data.targets.map(({ level }) => measure(level, { size: 16 })));
+    const levels = Math.max(LEVEL, ...data.targets.map(({ level }) => measure(level, { size: 16 })));
     const schedule = data.availability ? 32 + measure(data.availability.short, { size: 16 }) : 0;
     return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", {
         style: {
@@ -12569,7 +12317,7 @@ var RankImage = (props) => {
             height: 320,
             padding: "0 40px",
             borderRadius: 24,
-            background: palette2.deep,
+            background: palette.deep,
             overflow: "hidden"
         },
         children: [
@@ -12581,7 +12329,7 @@ var RankImage = (props) => {
                     width: 420,
                     height: 420,
                     borderRadius: 9999,
-                    background: palette2.fill,
+                    background: palette.fill,
                     opacity: 0.06
                 }
             }),
@@ -12590,7 +12338,7 @@ var RankImage = (props) => {
                 size: 184,
                 fontSize: 60,
                 style: {
-                    boxShadow: `0 0 0 6px ${palette2.deep}, 0 0 0 11px ${palette2.primary}`
+                    boxShadow: `0 0 0 6px ${palette.deep}, 0 0 0 11px ${palette.primary}`
                 }
             }),
             /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", {
@@ -12628,7 +12376,7 @@ var RankImage = (props) => {
                                         style: {
                                             fontSize: 20,
                                             fontWeight: 500,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             marginLeft: 10
                                         },
                                         children: data.handle
@@ -12652,7 +12400,7 @@ var RankImage = (props) => {
                                         },
                                         children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Clock, { time: data.time })
                                     }),
-                                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { style: { fontSize: 15, color: palette2.subtle }, children: t3("localTime", { country: data.country }) })
+                                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { style: { fontSize: 15, color: palette.subtle }, children: t3("localTime", { country: data.country }) })
                                 ]
                             }) : null
                         ]
@@ -12667,7 +12415,7 @@ var RankImage = (props) => {
                         },
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { style: { fontWeight: 600 }, children: data.native.name }),
-                            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Level, { color: palette2.soft, children: t3("native") })
+                            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Level, { color: palette.soft, children: t3("native") })
                         ]
                     }),
                     target ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", {
@@ -12689,18 +12437,18 @@ var RankImage = (props) => {
                                         fontSize: 15,
                                         fontWeight: 800,
                                         letterSpacing: "0.06em",
-                                        background: palette2.darker,
-                                        color: palette2.light
+                                        background: palette.darker,
+                                        color: palette.light
                                     },
                                     children: target.code
                                 }) }),
                             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Segments, {
                                 steps: target.steps,
-                                palette: palette2,
-                                width: MAIN2 - 28 - codes2 - levels2,
+                                palette,
+                                width: MAIN2 - 28 - codes2 - levels,
                                 continuous: true
                             }),
-                            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Level, { motion: "cycle", width: levels2, color: palette2.soft, children: target.level })
+                            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Level, { motion: "cycle", width: levels, color: palette.soft, children: target.level })
                         ]
                     }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", {
@@ -12709,12 +12457,12 @@ var RankImage = (props) => {
                             justifyContent: "space-between",
                             alignItems: "center",
                             paddingTop: 16,
-                            borderTop: `1px solid ${palette2.line}`
+                            borderTop: `1px solid ${palette.line}`
                         },
                         children: [
                             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Chips, {
                                 tags: data.tags,
-                                palette: palette2,
+                                palette,
                                 measure,
                                 max: MAIN2 - schedule
                             }),
@@ -12724,11 +12472,11 @@ var RankImage = (props) => {
                                     alignItems: "center",
                                     gap: 12,
                                     fontSize: 16,
-                                    color: palette2.soft,
+                                    color: palette.soft,
                                     flexShrink: 0
                                 },
                                 children: [
-                                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Icon, { path: ICONS.schedule, size: 20, color: palette2.primary }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Icon, { path: ICONS.schedule, size: 20, color: palette.primary }),
                                     data.availability.short
                                 ]
                             }) : null
@@ -12742,7 +12490,7 @@ var RankImage = (props) => {
 // src/features/Profile/DiscordCard/image/layouts/split.tsx
 var import_jsx_runtime14 = __toESM(require_jsx_runtime());
 var RIGHT3 = 514;
-var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var SplitImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const fit2 = (name) => fitSize(measure, name, { size: 68, weight: 900, spacing: -0.03 }, 510);
     const tallest = Math.max(0, ...data.targets.map(({ name }) => fit2(name)));
@@ -12754,7 +12502,7 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             height: 320,
             borderRadius: 28,
             overflow: "hidden",
-            background: palette2.surface
+            background: palette.surface
         },
         children: [
             /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", {
@@ -12763,12 +12511,12 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     flexDirection: "column",
                     width: 340,
                     padding: 32,
-                    background: palette2.fill,
-                    color: palette2.ink
+                    background: palette.fill,
+                    color: palette.ink
                 },
                 children: [
                     /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Brand, {
-                        color: palette2.ink,
+                        color: palette.ink,
                         size: 18,
                         style: { alignSelf: "flex-start" }
                     }),
@@ -12779,7 +12527,7 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                             marginTop: "auto"
                         },
                         children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Kicker, { palette: palette2, style: { color: palette2.ink2 }, children: t3("native") }),
+                            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Kicker, { palette, style: { color: palette.ink2 }, children: t3("native") }),
                             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", {
                                 style: {
                                     fontFamily: languageFont(data.native.code),
@@ -12792,7 +12540,7 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                 },
                                 children: data.native.script
                             }),
-                            data.native.script !== data.native.name ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { style: { fontSize: 17, color: palette2.ink2, marginTop: 8 }, children: data.native.name }) : null
+                            data.native.script !== data.native.name ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { style: { fontSize: 17, color: palette.ink2, marginTop: 8 }, children: data.native.name }) : null
                         ]
                     })
                 ]
@@ -12830,7 +12578,7 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                     /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", {
                                         style: {
                                             fontSize: 17,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             whiteSpace: "nowrap",
                                             overflow: "hidden",
                                             textOverflow: "ellipsis"
@@ -12848,7 +12596,7 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                 },
                                 children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Chips, {
                                     tags: data.tags,
-                                    palette: palette2,
+                                    palette,
                                     measure,
                                     max: RIGHT3 - 56 - 32 - who,
                                     small: true
@@ -12862,7 +12610,7 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                             marginTop: "auto"
                         },
                         children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Kicker, { palette: palette2, children: t3("learning") }),
+                            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Kicker, { palette, children: t3("learning") }),
                             target ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", {
                                 "data-motion": "cycle",
                                 style: {
@@ -12882,7 +12630,7 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                         },
                                         children: target.name
                                     }),
-                                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { style: { fontSize: 17, color: palette2.soft, marginTop: 8 }, children: target.level })
+                                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { style: { fontSize: 17, color: palette.soft, marginTop: 8 }, children: target.level })
                                 ]
                             }) : null
                         ]
@@ -12893,9 +12641,9 @@ var SplitImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                             gap: 28,
                             marginTop: 18,
                             paddingTop: 14,
-                            borderTop: `1px solid ${palette2.line}`,
+                            borderTop: `1px solid ${palette.line}`,
                             fontSize: 16,
-                            color: palette2.soft,
+                            color: palette.soft,
                             whiteSpace: "pre"
                         },
                         children: [
@@ -12930,7 +12678,7 @@ var SIZES = {
     tiny: { width: 24, height: 34, font: 18, radius: 3, gap: 2 },
     clock: { width: 26, height: 36, font: 21, radius: 4, gap: 3 }
 };
-var clip = (word2) => word2.length > MAX_WORD_LENGTH ? `${word2.slice(0, MAX_WORD_LENGTH - 1)}\u2026` : word2;
+var clip = (word) => word.length > MAX_WORD_LENGTH ? `${word.slice(0, MAX_WORD_LENGTH - 1)}\u2026` : word;
 var flapSize = (width) => {
     if (width > MEDIUM_WORD_LENGTH)
         return SIZES.tiny;
@@ -12968,18 +12716,18 @@ var Cell = ({ char, size, color: color2 }) => /* @__PURE__ */ (0, import_jsx_run
         })
     ]
 });
-var Flaps = ({ word: word2, width, size, color: color2 = "#fff", motion }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", {
+var Flaps = ({ word, width, size, color: color2 = "#fff", motion }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", {
     "data-motion": motion,
     style: { display: "flex", alignItems: "center", gap: size.gap },
-    children: [...word2.toLocaleUpperCase().padEnd(width, " ")].map((char, index) => (
+    children: [...word.toLocaleUpperCase().padEnd(width, " ")].map((char, index) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: flap cells are positional
     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Cell, { char, size, color: color2 }, index)))
 });
-var Line = ({ label, palette: palette2, children, style }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { style: { display: "flex", alignItems: "center", ...style }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Kicker, { palette: palette2, style: { width: 96, flexShrink: 0 }, children: label }),
+var Line = ({ label, palette, children, style }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { style: { display: "flex", alignItems: "center", ...style }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Kicker, { palette, style: { width: 96, flexShrink: 0 }, children: label }),
         children
     ] });
-var widest = (words) => Math.max(1, ...words.map((word2) => word2.length));
+var widest = (words) => Math.max(1, ...words.map((word) => word.length));
 var splitFlapMotion = async (stage) => {
     const base = await stage.shot();
     const cells = await layer(stage, "flaps");
@@ -12987,20 +12735,20 @@ var splitFlapMotion = async (stage) => {
     const rows = await Promise.all([names, stage.data.targets.map((item) => item.level)].map(async (words, row) => {
         const width = widest(words);
         const size = row ? SIZES.small : flapSize(width);
-        const upper = words.map((word2) => word2.toLocaleUpperCase().padEnd(width, " "));
+        const upper = words.map((word) => word.toLocaleUpperCase().padEnd(width, " "));
         const chars = [... /* @__PURE__ */new Set([...LETTERS, ...upper.join("")])];
-        const step2 = size.width + size.gap;
-        const sheetWidth = chars.length * step2;
+        const step = size.width + size.gap;
+        const sheetWidth = chars.length * step;
         const sheet = await stage.sheet(
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flaps, { word: chars.join(""), width: chars.length, size }), sheetWidth, size.height);
         return {
             words: upper,
-            step: step2,
+            step,
             top: row ? cells.y + cells.height - size.height : cells.y,
             sprites: new Map(chars.map((char, index) => [
                 char,
                 cropSprite(sheet, sheetWidth, {
-                    x: index * step2,
+                    x: index * step,
                     y: 0,
                     width: size.width,
                     height: size.height
@@ -13011,7 +12759,7 @@ var splitFlapMotion = async (stage) => {
     return {
         paint: ({ active, previous, elapsed }) => {
             const frame = base.slice();
-            rows.forEach(({ words, step: step2, top, sprites }, row) => {
+            rows.forEach(({ words, step, top, sprites }, row) => {
                 [...words[active] ?? ""].forEach((final, cell) => {
                     const from = words[previous][cell];
                     const since = elapsed - cell * CELL_DELAY;
@@ -13021,14 +12769,14 @@ var splitFlapMotion = async (stage) => {
                         char = since < 0 ? from : LETTERS[(active * 7 + row * 5 + cell * 11 + flip * 17) % 26];
                     const sprite = sprites.get(char);
                     if (sprite)
-                        drawSprite(frame, sprite, cells.x + cell * step2, top);
+                        drawSprite(frame, sprite, cells.x + cell * step, top);
                 });
             });
             return frame;
         }
     };
 };
-var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var SplitFlapImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const native = clip(data.native.name);
     const nameWidth = widest(data.targets.map((item) => clip(item.name)));
@@ -13041,7 +12789,7 @@ var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             height: 320,
             padding: "30px 36px",
             borderRadius: 24,
-            background: palette2.deep
+            background: palette.deep
         },
         children: [
             /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", {
@@ -13054,19 +12802,19 @@ var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     overflow: "hidden"
                 },
                 children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Line, { label: t3("speaks"), palette: palette2, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flaps, {
+                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Line, { label: t3("speaks"), palette, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flaps, {
                             word: native,
                             width: native.length,
                             size: flapSize(native.length),
-                            color: palette2.primary
+                            color: palette.primary
                         }) }),
-                    target ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Line, { label: t3("learning"), palette: palette2, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flaps, {
+                    target ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Line, { label: t3("learning"), palette, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flaps, {
                             motion: "flaps",
                             word: clip(target.name),
                             width: nameWidth,
                             size: flapSize(nameWidth)
                         }) }) : null,
-                    target ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Line, { label: t3("level"), palette: palette2, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flaps, {
+                    target ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Line, { label: t3("level"), palette, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flaps, {
                             motion: "flaps",
                             word: target.level,
                             width: levelWidth,
@@ -13074,11 +12822,11 @@ var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                         }) }) : null,
                     data.tags.length ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Line, {
                         label: t3("interests"),
-                        palette: palette2,
+                        palette,
                         style: { marginTop: 4 },
                         children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Chips, {
                             tags: data.tags,
-                            palette: palette2,
+                            palette,
                             measure,
                             max: 480,
                             small: true
@@ -13093,7 +12841,7 @@ var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     gap: 18,
                     width: 250,
                     paddingLeft: 30,
-                    borderLeft: `1px dashed ${palette2.dark}`
+                    borderLeft: `1px dashed ${palette.dark}`
                 },
                 children: [
                     /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: [
@@ -13120,7 +12868,7 @@ var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                                     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", {
                                         style: {
                                             fontSize: 15,
-                                            color: palette2.soft,
+                                            color: palette.soft,
                                             marginTop: 2,
                                             whiteSpace: "nowrap",
                                             overflow: "hidden",
@@ -13133,16 +12881,16 @@ var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                         ] }),
                     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { style: { display: "flex", marginTop: "auto" } }),
                     data.availability ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 7 }, children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Kicker, { palette: palette2, style: { fontSize: 12 }, children: t3("freeTime") }),
+                            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Kicker, { palette, style: { fontSize: 12 }, children: t3("freeTime") }),
                             /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { style: { fontSize: 18, fontWeight: 700, whiteSpace: "pre" }, children: `${data.availability.days} ${data.availability.range}` })
                         ] }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 7 }, children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Kicker, { palette: palette2, style: { fontSize: 12 }, children: data.time ? t3("localTimeIn", { country: data.country }) : data.country }),
+                            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Kicker, { palette, style: { fontSize: 12 }, children: data.time ? t3("localTimeIn", { country: data.country }) : data.country }),
                             data.time ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { style: { display: "flex", alignItems: "center", gap: 3 }, children: [...data.time].map((char, index) => char === ":" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", {
                                     style: {
                                         fontSize: 21,
                                         fontWeight: 800,
-                                        color: palette2.subtle,
+                                        color: palette.subtle,
                                         padding: "0 2px"
                                     },
                                     children: ":"
@@ -13160,7 +12908,7 @@ var SplitFlapImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
 };
 // src/features/Profile/DiscordCard/image/layouts/watermark.tsx
 var import_jsx_runtime16 = __toESM(require_jsx_runtime());
-var WatermarkImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
+var WatermarkImage = ({ data, active, palette, measure, t: t3 }) => {
     const target = data.targets[active];
     const footerStyle = { size: 16 };
     const footerWidth = (data.availability ? measure(data.availability.text, footerStyle) + 24 : 0) + (data.country || data.time ? clockLineWidth([data.country], data.time, measure, footerStyle) + 24 : 0);
@@ -13173,7 +12921,7 @@ var WatermarkImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
             height: 320,
             padding: "32px 40px",
             borderRadius: 24,
-            background: palette2.deep,
+            background: palette.deep,
             overflow: "hidden"
         },
         children: [
@@ -13187,7 +12935,7 @@ var WatermarkImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     fontSize: 220,
                     lineHeight: 1,
                     letterSpacing: "-0.04em",
-                    color: palette2.darker,
+                    color: palette.darker,
                     whiteSpace: "nowrap"
                 },
                 children: data.native.script
@@ -13209,7 +12957,7 @@ var WatermarkImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                             /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", {
                                 style: {
                                     fontSize: 18,
-                                    color: palette2.soft,
+                                    color: palette.soft,
                                     whiteSpace: "nowrap",
                                     overflow: "hidden",
                                     textOverflow: "ellipsis"
@@ -13225,26 +12973,26 @@ var WatermarkImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                 ] }),
             /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { style: { display: "flex", gap: 56, marginTop: "auto" }, children: [
                     /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Kicker, { palette: palette2, children: t3("native") }),
+                            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Kicker, { palette, children: t3("native") }),
                             /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", {
                                 style: {
                                     fontSize: 34,
                                     fontWeight: 800,
                                     lineHeight: 1.1,
-                                    color: palette2.primary
+                                    color: palette.primary
                                 },
                                 children: data.native.name
                             }),
-                            data.native.script !== data.native.name ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { style: { fontSize: 16, color: palette2.soft }, children: data.native.script }) : null
+                            data.native.script !== data.native.name ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { style: { fontSize: 16, color: palette.soft }, children: data.native.script }) : null
                         ] }),
                     target ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Kicker, { palette: palette2, children: t3("learning") }),
+                            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Kicker, { palette, children: t3("learning") }),
                             /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", {
                                 "data-motion": "cycle",
                                 style: { display: "flex", flexDirection: "column", gap: 6 },
                                 children: [
                                     /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { style: { fontSize: 34, fontWeight: 800, lineHeight: 1.1 }, children: target.name }),
-                                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { style: { fontSize: 16, color: palette2.soft }, children: target.level })
+                                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { style: { fontSize: 16, color: palette.soft }, children: target.level })
                                 ]
                             })
                         ] }) : null
@@ -13256,14 +13004,14 @@ var WatermarkImage = ({ data, active, palette: palette2, measure, t: t3 }) => {
                     gap: 24,
                     marginTop: 22,
                     fontSize: 16,
-                    color: palette2.soft
+                    color: palette.soft
                 },
                 children: [
                     data.availability ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: data.availability.text }) : null,
                     data.country || data.time ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ClockLine, { parts: [data.country], time: data.time }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Chips, {
                         tags: data.tags,
-                        palette: palette2,
+                        palette,
                         measure,
                         max: 854 - footerWidth,
                         small: true,
@@ -13528,7 +13276,7 @@ var prepare = async ({ layout, data, banner, accent }) => {
     ]);
     const fonts = [...figtree, ...mono, ...zen, ...chinese];
     const [Layout, motion] = IMAGE_LAYOUTS[layout];
-    const palette2 = cardPalette(banner, accent);
+    const palette = cardPalette(banner, accent);
     const measure = createMeasure(fonts, text.widths);
     const sheet = async (element, width, height) => {
         const content = await text.shape(element);
@@ -13545,7 +13293,7 @@ var prepare = async ({ layout, data, banner, accent }) => {
         }), { width, height, fonts });
     };
     const name = layout === "bleed" ? await sheet(
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(BleedName, { data, palette: palette2, measure }), DISCORD_CARD_WIDTH, DISCORD_CARD_HEIGHT) : void 0;
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(BleedName, { data, palette, measure }), DISCORD_CARD_WIDTH, DISCORD_CARD_HEIGHT) : void 0;
     const ink = name && ((left, width) => inkBottom(name, left, width));
     const shots = /* @__PURE__ */ new Map();
     const shot = (options = {}) => {
@@ -13556,14 +13304,14 @@ var prepare = async ({ layout, data, banner, accent }) => {
             active: options.active ?? 0,
             lit: options.lit,
             ink,
-            palette: palette2,
+            palette,
             measure,
             t: t2
         }), options), DISCORD_CARD_WIDTH, DISCORD_CARD_HEIGHT);
         shots.set(key, taken);
         return taken;
     };
-    return { motion, palette: palette2, measure, sheet, shot };
+    return { motion, palette, measure, sheet, shot };
 };
 var loopOf = (layout, count) => layout === "now-playing" ? nowPlayingLoop(count) : count * DISCORD_CARD_CYCLE;
 var timeline = (layout, count) => {
@@ -13574,15 +13322,17 @@ var timeline = (layout, count) => {
         start: (index) => Math.round(index * loop / frames)
     };
 };
-var renderDiscordCardAnimation = async (card, measure = measureLoad) => {
+var prepareDiscordCardAnimation = async (card, measure = measureLoad) => {
     const { motion, ...stage } = await measure("prepare", () => prepare(card));
     const count = Math.max(1, card.data.targets.length);
     const { frames, start } = timeline(card.layout, count);
     const { paint, continuous } = await measure("motion", () => motion({ ...stage, data: card.data, t: t2, count }));
     const draw = continuous ? paint : resting(paint);
-    return joinFrames([
-        await measure("encode", async () => encodeFrames(frames, (index) => draw(beatAt(start(index), count)), (index) => start(index + 1) - start(index)))
-    ]);
+    return {
+        frames,
+        paint: (index) => draw(beatAt(start(index), count)),
+        delay: (index) => start(index + 1) - start(index)
+    };
 };
 var renderDiscordCardStill = async (card, measure = measureLoad) => {
     const { motion, ...stage } = await measure("prepare", () => prepare(card));
@@ -13594,6 +13344,86 @@ var renderDiscordCardStill = async (card, measure = measureLoad) => {
             channels: 4
         }
     }).png().toBuffer());
+};
+// scripts/bot-card/entry.ts
+import { measureLoad as measureLoad2 } from "./trace.js";
+// scripts/bot-card/webp.ts
+import sharp5 from "sharp";
+var FULL = { x: 0, y: 0, width: DISCORD_CARD_WIDTH, height: DISCORD_CARD_HEIGHT };
+var BATCH = 32;
+var chunk = (type, ...parts) => {
+    const header = Buffer.alloc(8);
+    header.write(type);
+    header.writeUInt32LE(parts.reduce((size, part) => size + part.length, 0), 4);
+    return Buffer.concat([header, ...parts]);
+};
+var canvas = Buffer.alloc(10);
+canvas[0] = 18;
+canvas.writeUIntLE(DISCORD_CARD_WIDTH - 1, 4, 3);
+canvas.writeUIntLE(DISCORD_CARD_HEIGHT - 1, 7, 3);
+var patch = (pixels, previous, box) => {
+    const x = box.x & ~1;
+    const y2 = box.y & ~1;
+    const width = box.width + box.x - x;
+    const height = box.height + box.y - y2;
+    const header = Buffer.alloc(16);
+    header.writeUIntLE(x / 2, 0, 3);
+    header.writeUIntLE(y2 / 2, 3, 3);
+    header.writeUIntLE(width - 1, 6, 3);
+    header.writeUIntLE(height - 1, 9, 3);
+    const raw = { width, height, channels: 4 };
+    if (!previous)
+        return { header, raw, data: pixels };
+    const before = new Uint32Array(previous.buffer, previous.byteOffset, DISCORD_CARD_WIDTH * DISCORD_CARD_HEIGHT);
+    const after = new Uint32Array(pixels.buffer, pixels.byteOffset, DISCORD_CARD_WIDTH * DISCORD_CARD_HEIGHT);
+    const delta = new Uint32Array(width * height);
+    let replace = false;
+    for (let row = 0; row < height; row++) {
+        const start = (y2 + row) * DISCORD_CARD_WIDTH + x;
+        for (let col = 0; col < width; col++) {
+            const at = start + col;
+            if (before[at] === after[at])
+                continue;
+            if (pixels[at * 4 + 3] !== 255)
+                replace = true;
+            delta[row * width + col] = after[at];
+        }
+    }
+    if (replace) {
+        header[15] = 2;
+        for (let row = 0; row < height; row++) {
+            const start = (y2 + row) * DISCORD_CARD_WIDTH + x;
+            delta.set(after.subarray(start, start + width), row * width);
+        }
+    }
+    return { header, raw, data: new Uint8Array(delta.buffer) };
+};
+var bitstream = (image) => {
+    const start = image.toString("ascii", 12, 16) === "VP8X" ? 30 : 12;
+    return image.subarray(start);
+};
+var encodeWebp = async ({ frames, paint, delay }, losslessMotion) => {
+    const headers = [];
+    const images = [];
+    const pending = [];
+    let previous;
+    for (let index = 0; index < frames; index++) {
+        const pixels = paint(index);
+        const box = previous ? pixels !== previous && changedBox(pixels, previous) : FULL;
+        if (box) {
+            const { header: header2, data, raw } = patch(pixels, previous, box);
+            headers.push(header2);
+            const lossless = !previous || losslessMotion;
+            pending.push(sharp5(data, { raw }).webp({ effort: lossless ? 1 : 0, lossless, quality: 85 }).toBuffer().then(bitstream));
+            if (pending.length === BATCH)
+                images.push(...await Promise.all(pending.splice(0)));
+        }
+        previous = pixels;
+        const header = headers[headers.length - 1];
+        header.writeUIntLE(header.readUIntLE(12, 3) + delay(index), 12, 3);
+    }
+    images.push(...await Promise.all(pending));
+    return chunk("RIFF", Buffer.from("WEBP"), chunk("VP8X", canvas), chunk("ANIM", Buffer.alloc(6)), ...headers.map((header, index) => chunk("ANMF", header, images[index])));
 };
 // src/constants/discordCards.ts
 var FREE_DISCORD_CARDS = [
@@ -13699,4 +13529,10 @@ var discordCardFromLookup = (lookup, now = /* @__PURE__ */ new Date()) => {
         availability: lookup.displayAvailability ? toAvailabilityPattern(lookup) : void 0
     }, now);
 };
-export { discordCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill };
+// scripts/bot-card/entry.ts
+var botCardExtension = (card) => discordCardExtension(card) === "png" ? "png" : "webp";
+var renderDiscordCardAnimation = async (card, measure = measureLoad2) => {
+    const animation = await prepareDiscordCardAnimation(card, measure);
+    return measure("encode", () => encodeWebp(animation, card.layout !== "now-playing"));
+};
+export { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill };
