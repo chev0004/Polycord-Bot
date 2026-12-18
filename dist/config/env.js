@@ -37,4 +37,11 @@ export const config = {
     urls: {
         polycord: process.env.POLYCORD_URL,
     },
+    card: {
+        fast: process.env.PROFILE_FAST === "true",
+        databaseUrl: process.env.CARD_DATABASE_URL,
+        timingLog: process.env.PROFILE_TIMING_LOG,
+    },
 };
+if (config.card.fast && !config.card.databaseUrl)
+    throw new Error("PROFILE_FAST requires CARD_DATABASE_URL.");

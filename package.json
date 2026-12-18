@@ -12,20 +12,30 @@
     "prepare": "scripts/guard-no-bun.sh && (husky || true)",
     "lint": "scripts/guard-no-bun.sh && npx biome check --write --no-errors-on-unmatched .",
     "type-check": "scripts/guard-no-bun.sh && tsc --noEmit",
+    "test": "scripts/guard-no-bun.sh && npm run build && node --test --test-timeout=120000 \"tests/*.test.mjs\"",
     "format": "scripts/guard-no-bun.sh && npx @biomejs/biome format --write ."
   },
   "author": "chev",
   "license": "ISC",
   "dependencies": {
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/noto-sans-arabic": "^0.4.3",
+    "@expo-google-fonts/roboto-mono": "^0.4.2",
+    "@expo-google-fonts/zen-kaku-gothic-new": "^0.4.2",
+    "@resvg/resvg-js": "^2.6.2",
     "discord.js": "^14.28.1",
     "dotenv": "^18.0.10",
-    "pm2": "^7.1.2"
+    "pg": "^8.23.1",
+    "pm2": "^7.1.2",
+    "satori": "0.15.2",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "concurrently": "^10.0.7",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",

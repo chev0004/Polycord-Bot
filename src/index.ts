@@ -12,6 +12,8 @@ import CommandHandler, {
 } from "./handlers/commandHandler.js";
 import InteractionHandler from "./handlers/interactionHandler.js";
 import ListenerHandler from "./handlers/listenerHandler.js";
+import { verifyCardLogin } from "./profile/lookup.js";
+import { cardRenderer } from "./profile/renderer.js";
 import { errorMessage } from "./utils/errorMessage.js";
 import { polycordFetch } from "./utils/polycord.js";
 
@@ -71,4 +73,19 @@ process.on("unhandledRejection", (error) => {
   console.error("Unhandled rejection:", errorMessage(error));
 });
 
-discordClient.login(DISCORD_TOKEN);
+const cardsReady = config.card.fast
+  ? Promise.all([verifyCardLogin(), cardRenderer.start()]).then(
+      ([, warmed]) => {
+        console.log(
+          `Fast profile cards active, renderer warm in ${warmed} ms.`,
+        );
+      },
+    )
+  : Promise.resolve();
+
+cardsReady
+  .then(() => discordClient.login(DISCORD_TOKEN))
+  .catch((error: unknown) => {
+    console.error("Fast profile cards are not ready:", errorMessage(error));
+    process.exit(1);
+  });

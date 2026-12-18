@@ -3,6 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { AttachmentBuilder, MessageFlags } from "discord.js";
 import { config } from "../../../config/env.js";
 import { Colors } from "../../../constants/Colors.js";
+import { replyWithCard } from "../../../profile/reply.js";
 import { createCommand } from "../../../utils/builders/commandBuilder.js";
 import { errorMessage } from "../../../utils/errorMessage.js";
 import {
@@ -76,6 +77,10 @@ export default createCommand(
   "profile",
   "Post your Polycord profile card",
   async (interaction) => {
+    if (config.card.fast) {
+      await replyWithCard(interaction);
+      return;
+    }
     const target = interaction.options.getUser("user");
     const loading = loadCard(
       (target ?? interaction.user).id,
