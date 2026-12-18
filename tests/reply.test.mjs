@@ -57,6 +57,28 @@ test("a visible profile is posted once with its attachment and a link button", a
   assert.deepEqual(requests, []);
 });
 
+test("a fresh WebP replies directly and a late upload defers once", async (t) => {
+  t.mock.method(cardRenderer, "render", async () => ({
+    extension: "webp",
+    bytes: new Uint8Array(2_300_000),
+    phases: {},
+  }));
+  const fresh = interaction({ age: 900 });
+  await replyWithCard(fresh, found(lookup()));
+  assert.deepEqual(
+    fresh.calls.map(([name]) => name),
+    ["reply"],
+  );
+  assert.equal(fresh.calls[0][1].files[0].name, "polycord-card.webp");
+
+  const late = interaction({ age: 1550 });
+  await replyWithCard(late, found(lookup()));
+  assert.deepEqual(
+    late.calls.map(([name]) => name),
+    ["defer", "edit"],
+  );
+});
+
 test("an older interaction is deferred and edited exactly once", async () => {
   const call = interaction({ age: 2600 });
   await replyWithCard(call, async (id) => {

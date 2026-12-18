@@ -7,8 +7,8 @@ import { cardRenderer } from "./renderer.js";
 import { startTimer } from "./timing.js";
 import { record } from "./timingLog.js";
 const DEFER_AFTER_MS = 2300;
-const UPLOAD_BYTES_PER_MS = 400;
-const UPLOAD_FLOOR_MS = 150;
+const UPLOAD_BYTES_PER_MS = 3000;
+const UPLOAD_FLOOR_MS = 800;
 const notFound = (isOther) => isOther
     ? polycordNotice(Colors.polycord, "No public profile", "That member doesn't have a public Polycord profile.")
     : polycordNotice(Colors.polycord, "No public profile yet", "Create a Polycord profile or make yours public, then post your card with /profile.", ["Set up profile", "/en/profile"]);
@@ -82,7 +82,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         }
         const message = {
             files: [
-                new AttachmentBuilder(Buffer.from(card.bytes), {
+                new AttachmentBuilder(Buffer.from(card.bytes.buffer, card.bytes.byteOffset, card.bytes.byteLength), {
                     name: `polycord-card.${card.extension}`,
                 }),
             ],
@@ -91,12 +91,13 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
             ],
             allowedMentions: { parse: [] },
         };
-        const readyAge = Date.now() - interaction.createdTimestamp;
+        const readyAge = entryAge + total();
         const upload = UPLOAD_FLOOR_MS + card.bytes.byteLength / UPLOAD_BYTES_PER_MS;
         if (owner === "open" && readyAge + upload > 2800) {
             owner = "deferred";
             deferral = interaction.deferReply();
         }
+        timing.readyAge = readyAge;
         const delivery = startTimer();
         if (owner === "open") {
             await interaction.reply(message);
