@@ -1,24 +1,17 @@
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 
-type Element = Parameters<typeof satori>[0];
-type Options = Parameters<typeof satori>[1];
-
-export class ImageResponse {
-  private readonly png: Promise<ArrayBuffer>;
-
-  constructor(element: Element, options: Options) {
-    this.png = satori(element, options).then((svg) => {
-      const { buffer, byteOffset, byteLength } = new Resvg(svg, {
-        font: { loadSystemFonts: false },
-      })
-        .render()
-        .asPng();
-      return buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer;
-    });
+export const rasterize = async (...args: Parameters<typeof satori>) => {
+  const svg = await satori(...args);
+  const { pixels } = new Resvg(svg, {
+    font: { loadSystemFonts: false },
+  }).render();
+  for (let offset = 0; offset < pixels.length; offset += 4) {
+    const alpha = pixels[offset + 3];
+    if (alpha === 255 || !alpha) continue;
+    const opacity = alpha / 255;
+    for (let i = offset; i < offset + 3; i++)
+      pixels[i] = Math.round(pixels[i] / opacity);
   }
-
-  arrayBuffer() {
-    return this.png;
-  }
-}
+  return new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length);
+};

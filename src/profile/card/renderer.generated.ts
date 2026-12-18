@@ -9097,7 +9097,6 @@ var discordCardExtension = ({
 }) => layout === "now-playing" || data.targets.length > 1 ? "gif" : "png";
 
 // src/features/Profile/DiscordCard/image/render.tsx
-import { ImageResponse } from "./og.js";
 import sharp4 from "sharp";
 import { measureLoad } from "./trace.js";
 
@@ -12248,9 +12247,6 @@ var CENTER_Y = 160;
 var RECORD = 128;
 var AVATAR = 61;
 var GROOVES = [...Array(42).keys()].map((ring) => 127 - ring * 3);
-var MARKER_ORBIT = 92;
-var MARKER_RADIUS = 3.6;
-var MARKER_SIZE = 10;
 var SHEEN = [
   { middle: 75, alpha: 0.07 },
   { middle: 255, alpha: 0.05 }
@@ -12311,57 +12307,6 @@ var nowPlayingMotion = async (stage) => {
         360 * turns * time / loop
       );
       shine(frame, AVATAR);
-      const { settled, turning } = rows[active];
-      const fade = turning ? ease(elapsed / FADE2) : 1;
-      addLayer(frame, settled, fade);
-      if (turning) addLayer(frame, turning, 1 - fade);
-      const progress = elapsed / DISCORD_CARD_CYCLE;
-      addColumns(frame, bar, (x) => [
-        Math.floor((x + 0.5) / progress),
-        clamp(progress * bar.width - x)
-      ]);
-      return frame;
-    }
-  };
-};
-var MARKER = {
-  width: MARKER_SIZE,
-  height: MARKER_SIZE,
-  pixels: Uint8ClampedArray.from({ length: MARKER_SIZE ** 2 * 4 }, (_, at) => {
-    const pixel = Math.floor(at / 4);
-    const distance = Math.hypot(
-      pixel % MARKER_SIZE + 0.5 - MARKER_SIZE / 2,
-      Math.floor(pixel / MARKER_SIZE) + 0.5 - MARKER_SIZE / 2
-    );
-    return at % 4 === 3 ? 255 * clamp(MARKER_RADIUS + 0.5 - distance) : 228;
-  })
-};
-var nowPlayingMarkerMotion = async (stage) => {
-  const { count } = stage;
-  const loop = nowPlayingLoop(count);
-  const turns = Math.round(loop / SPIN);
-  const base = (await stage.shot()).slice();
-  shine(base, RECORD);
-  const page = (index) => Math.floor(index / PAGE2);
-  const rows = await eachActive(stage, async (active) => {
-    const previous = (active + count - 1) % count;
-    return {
-      settled: await layer(stage, "rows", { active }, {}),
-      turning: count > 1 && page(previous) === page(active) ? await layer(stage, "rows", { active, lit: previous }, {}) : void 0
-    };
-  });
-  const bar = await layer(stage, "bar");
-  return {
-    continuous: loop,
-    paint: ({ time, active, elapsed }) => {
-      const frame = base.slice();
-      const angle = 2 * Math.PI * turns * time / loop;
-      drawSprite(
-        frame,
-        MARKER,
-        CENTER_X + MARKER_ORBIT * Math.cos(angle) - MARKER_SIZE / 2,
-        CENTER_Y + MARKER_ORBIT * Math.sin(angle) - MARKER_SIZE / 2
-      );
       const { settled, turning } = rows[active];
       const fade = turning ? ease(elapsed / FADE2) : 1;
       addLayer(frame, settled, fade);
@@ -14467,6 +14412,9 @@ var WatermarkImage = ({
   );
 };
 
+// src/features/Profile/DiscordCard/image/render.tsx
+import { rasterize } from "./og.js";
+
 // src/features/Profile/DiscordCard/image/shape.tsx
 var import_react2 = __toESM(require_react());
 import sharp3 from "sharp";
@@ -14752,7 +14700,7 @@ var t2 = m2({
   messages: en_default,
   namespace: "DiscordCard"
 });
-var prepare = async ({ layout, data, banner, accent }, nowPlaying = "record") => {
+var prepare = async ({ layout, data, banner, accent }) => {
   const languages2 = [data.native, ...data.targets];
   const zenText = languages2.filter(({ code }) => languageFont(code) === "Zen").flatMap(({ script, greeting }) => [script, greeting]).join("");
   const [figtree, mono, zen, chinese, text] = await Promise.all([
@@ -14763,13 +14711,12 @@ var prepare = async ({ layout, data, banner, accent }, nowPlaying = "record") =>
     createTextShaper(data)
   ]);
   const fonts = [...figtree, ...mono, ...zen, ...chinese];
-  const [Layout, layoutMotion] = IMAGE_LAYOUTS[layout];
-  const motion = layout === "now-playing" && nowPlaying === "marker" ? nowPlayingMarkerMotion : layoutMotion;
+  const [Layout, motion] = IMAGE_LAYOUTS[layout];
   const palette2 = cardPalette(banner, accent);
   const measure = createMeasure(fonts, text.widths);
   const sheet = async (element, width, height) => {
     const content = await text.shape(element);
-    const png = new ImageResponse(
+    return rasterize(
       /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
         "div",
         {
@@ -14784,9 +14731,6 @@ var prepare = async ({ layout, data, banner, accent }, nowPlaying = "record") =>
         }
       ),
       { width, height, fonts }
-    );
-    return new Uint8ClampedArray(
-      await sharp4(await png.arrayBuffer()).ensureAlpha().raw().toBuffer()
     );
   };
   const name = layout === "bleed" ? await sheet(
@@ -14831,10 +14775,10 @@ var timeline = (layout, count) => {
     start: (index) => Math.round(index * loop / frames)
   };
 };
-var renderDiscordCardAnimation = async (card, measure = measureLoad, nowPlaying = "record") => {
+var renderDiscordCardAnimation = async (card, measure = measureLoad) => {
   const { motion, ...stage } = await measure(
     "prepare",
-    () => prepare(card, nowPlaying)
+    () => prepare(card)
   );
   const count = Math.max(1, card.data.targets.length);
   const { frames, start } = timeline(card.layout, count);
