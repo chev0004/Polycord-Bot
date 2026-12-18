@@ -65,8 +65,6 @@ Staff commands are in-house too. Pass `inHouse: true` to `createCommand` for an 
 
    `PROFILE_FAST` is optional. Set it to `true` and `/profile` draws the card inside the bot instead of asking the website for an image. It needs `CARD_DATABASE_URL`, the connection string of the restricted card login described in Polycord's `docs/security/DATABASE_SECURITY.md`. That login can only run `bot_card.profile_card`; never give the bot the website's database password. The bot checks the login on startup, warms the renderer for about ten seconds, and exits if either fails. Leave `PROFILE_FAST` unset to keep the old path, which is also the rollback.
 
-   `PROFILE_NOW_PLAYING` is optional and only matters with `PROFILE_FAST`. `record` (default) keeps the website's spinning record, which makes cards with many targets several megabytes. `marker` keeps the avatar still and orbits a small marker around it, which draws far faster and uploads far less.
-
    `PROFILE_TIMING_LOG` is optional. Set it to a file path and the bot appends one JSON line per `/profile` with phase timings in milliseconds, the layout, the file type, the byte size and the outcome. It records no IDs, names, avatar URLs or tokens.
 
 3. **Build and run**

@@ -29,11 +29,7 @@ export const render = async (
   card.data.avatarUrl = avatar ?? undefined;
   const bytes =
     extension === "gif"
-      ? await renderDiscordCardAnimation(
-          card,
-          measure,
-          process.env.PROFILE_NOW_PLAYING === "marker" ? "marker" : "record",
-        )
+      ? await renderDiscordCardAnimation(card, measure)
       : await renderDiscordCardStill(card, measure);
   return {
     bytes,

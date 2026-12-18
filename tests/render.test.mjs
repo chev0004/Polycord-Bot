@@ -44,18 +44,17 @@ test("several targets draw a looping GIF with moving frames", async () => {
   assert.ok(!first.equals(later));
 });
 
-test("Now Playing uses the marker motion only when it is selected", async () => {
-  const request = lookup({
-    discordSupporterRole: true,
-    discordCard: "now-playing",
-  });
-  const record = await render(request);
-  process.env.PROFILE_NOW_PLAYING = "marker";
-  const marker = await render(request);
-  delete process.env.PROFILE_NOW_PLAYING;
-  assert.equal(record.extension, "gif");
-  assert.equal(marker.extension, "gif");
-  assert.ok(!Buffer.from(marker.bytes).equals(Buffer.from(record.bytes)));
+test("Now Playing spins even with a single target at 25 fps", async () => {
+  const card = await render(
+    lookup({ discordSupporterRole: true, discordCard: "now-playing" }),
+  );
+  const meta = await sharp(card.bytes, { animated: true }).metadata();
+  assert.equal(meta.pages, 200);
+  assert.equal(meta.loop, 0);
+  assert.ok(meta.delay.every((delay) => delay === 40));
+  const first = await sharp(card.bytes, { page: 0 }).raw().toBuffer();
+  const later = await sharp(card.bytes, { page: 50 }).raw().toBuffer();
+  assert.ok(!first.equals(later));
 });
 
 test("a free profile keeps the free entitlement limits", async () => {
