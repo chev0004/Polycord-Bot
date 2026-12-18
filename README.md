@@ -63,6 +63,12 @@ Staff commands are in-house too. Pass `inHouse: true` to `createCommand` for an 
 
    `SUPPORTER_SKU_ID` is optional. Set it to the Polycord Supporter subscription SKU's ID and the bot reports that plan's subscriptions to Polycord, which turns them into Supporter. On startup it sends every active subscription, which replaces what Polycord has stored, then sends each start, change, end and refund as Discord reports it. It logs no Discord IDs.
 
+   `PROFILE_FAST` is optional. Set it to `true` and `/profile` draws the card inside the bot instead of asking the website for an image. It needs `CARD_DATABASE_URL`, the connection string of the restricted card login described in Polycord's `docs/security/DATABASE_SECURITY.md`. That login can only run `bot_card.profile_card`; never give the bot the website's database password. The bot checks the login on startup, warms the renderer for about ten seconds, and exits if either fails. Leave `PROFILE_FAST` unset to keep the old path, which is also the rollback.
+
+   `PROFILE_NOW_PLAYING` is optional and only matters with `PROFILE_FAST`. `record` (default) keeps the website's spinning record, which makes cards with many targets several megabytes. `marker` keeps the avatar still and orbits a small marker around it, which draws far faster and uploads far less.
+
+   `PROFILE_TIMING_LOG` is optional. Set it to a file path and the bot appends one JSON line per `/profile` with phase timings in milliseconds, the layout, the file type, the byte size and the outcome. It records no IDs, names, avatar URLs or tokens.
+
 3. **Build and run**
 
    ```bash
@@ -117,6 +123,14 @@ src/
   interactions/    # Buttons, select menus and modals
   handlers/        # commandHandler, interactionHandler, listenerHandler
   utils/           # Builders and validators
+  profile/         # Fast /profile path: lookup, worker renderer, reply
+    card/          # Fonts, rasteriser and the generated website renderer bundle
 ```
 
 Output: `dist/` (from `tsc --incremental`, `rootDir: src`).
+
+## Fast profile cards
+
+`src/profile/card/renderer.generated.ts` and `dash.generated.ts` are the website's card renderer, bundled with esbuild. Do not edit them. Regenerate them from a Polycord checkout with `bun scripts/build-bot-card.mjs <this checkout>`; the same command refreshes `assets/card` (Noto subsets, the database CA and `manifest.json` with the source commit). Biome ignores generated files and `assets`.
+
+`npm test` builds and runs `tests/*.test.mjs`: layout rendering, avatar handling, reply flow and the timing log. `npm run type-check` and `npm test` call `scripts/guard-no-bun.sh`, which needs `sh`, so on Windows run `sh scripts/guard-no-bun.sh`, `npx tsc` and `node --test "tests/*.test.mjs"` directly.
