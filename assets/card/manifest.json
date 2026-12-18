@@ -1,0 +1,8 @@
+{
+  "source": "5107755196747fbd4ca290fecccbefec6dcc8c10",
+  "esbuild": "0.25.10",
+  "files": {
+    "renderer.generated.ts": "d5596869ea945203a2c5ef7b08da71923b4aa79a38e7ad637850c03f0c5de794",
+    "dash.generated.ts": "3b987941667bf51bd950b473f1bd6e6b7fb0d0ce9a4822a04a945b01e82c6565"
+  }
+}
