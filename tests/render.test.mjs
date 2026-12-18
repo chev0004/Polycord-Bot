@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import sharp from "sharp";
+import { lookup } from "./support.mjs";
+
+const { render } = await import("../dist/profile/render.js");
+const { loadAvatar } = await import("../dist/profile/avatar.js");
+
+const fetches = [];
+globalThis.fetch = async (url) => {
+  fetches.push(String(url));
+  throw new Error("network is not available in this test");
+};
+
+test("a single target draws a PNG at the card size without any request", async () => {
+  const card = await render(lookup());
+  assert.equal(card.extension, "png");
+  assert.equal(card.avatar, "missing");
+  const meta = await sharp(card.bytes).metadata();
+  assert.deepEqual([meta.format, meta.width, meta.height], ["png", 934, 320]);
+  assert.deepEqual(fetches, []);
+});
+
+test("several targets draw a looping GIF with moving frames", async () => {
+  const card = await render(
+    lookup({
+      targetLanguages: [
+        { language: "es", level: "intermediate" },
+        { language: "ja", level: "beginner" },
+      ],
+    }),
+  );
+  assert.equal(card.extension, "gif");
+  const meta = await sharp(card.bytes, { pages: -1 }).metadata();
+  assert.equal(meta.format, "gif");
+  assert.equal(meta.width, 934);
+  assert.equal(meta.pageHeight, 320);
+  assert.equal(meta.loop, 0);
+  assert.ok(meta.pages > 20);
+  const first = await sharp(card.bytes, { page: 0 }).raw().toBuffer();
+  const later = await sharp(card.bytes, { page: meta.pages - 1 })
+    .raw()
+    .toBuffer();
+  assert.ok(!first.equals(later));
+});
+
+test("Now Playing uses the marker motion only when it is selected", async () => {
+  const request = lookup({
+    discordSupporterRole: true,
+    discordCard: "now-playing",
+  });
+  const record = await render(request);
+  process.env.PROFILE_NOW_PLAYING = "marker";
+  const marker = await render(request);
+  delete process.env.PROFILE_NOW_PLAYING;
+  assert.equal(record.extension, "gif");
+  assert.equal(marker.extension, "gif");
+  assert.ok(marker.bytes.length < record.bytes.length / 4);
+});
+
+test("a free profile keeps the free entitlement limits", async () => {
+  const card = await render(
+    lookup({
+      tags: ["a", "b", "c", "d", "e", "f", "g", "h"],
+      targetLanguages: ["es", "ja", "fr", "de"].map((language) => ({
+        language,
+        level: "beginner",
+      })),
+    }),
+  );
+  assert.equal(card.targets, 2);
+});
+
+test("avatars load only from the Discord CDN", async () => {
+  assert.equal(await loadAvatar(["https://staging.example.test/a.png"]), null);
+  assert.equal(await loadAvatar(["http://cdn.discordapp.com/a.png"]), null);
+  assert.equal(await loadAvatar([undefined]), null);
+  assert.deepEqual(fetches, []);
+});
+
+test("a failing avatar falls back to initials and reports it", async () => {
+  const card = await render(
+    lookup({ avatarUrl: "https://cdn.discordapp.com/avatars/1/a.png" }),
+  );
+  assert.equal(card.avatar, "timeout");
+  assert.equal(card.extension, "png");
+  assert.deepEqual(fetches, ["https://cdn.discordapp.com/avatars/1/a.png"]);
+});
