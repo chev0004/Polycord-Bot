@@ -15,9 +15,13 @@ import {
 const REPLY_DEADLINE_MS = 1500;
 const DIRECT_UPLOAD_BYTES = 1_000_000;
 
-const loadCard = async (discordUserId: string, isOther: boolean) => {
+const loadCard = async (
+  discordUserId: string,
+  viewerDiscordUserId: string,
+  isOther: boolean,
+) => {
   const lookup = await polycordFetch(
-    `/api/bot/profile-card?discordUserId=${discordUserId}`,
+    `/api/bot/profile-card?discordUserId=${discordUserId}&viewerDiscordUserId=${viewerDiscordUserId}`,
   ).catch((error: unknown) => {
     console.error("Card lookup failed:", errorMessage(error));
     return null;
@@ -81,6 +85,7 @@ export default createCommand(
     const target = interaction.options.getUser("user");
     const loading = loadCard(
       (target ?? interaction.user).id,
+      interaction.user.id,
       target !== null && target.id !== interaction.user.id,
     );
     const age = Math.max(0, Date.now() - interaction.createdTimestamp);

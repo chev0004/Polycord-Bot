@@ -14,7 +14,7 @@ const { cardRenderer } = await import("../dist/profile/renderer.js");
 const requests = [];
 globalThis.fetch = async (url) => {
   requests.push(String(url));
-  throw new Error("no website request is allowed");
+  return new Response(null, { status: 200 });
 };
 
 before(() => cardRenderer.start(), { timeout: 120000 });
@@ -54,7 +54,9 @@ test("a visible profile is posted once with its attachment and a link button", a
   assert.equal(message.flags, undefined);
   const [button] = message.components[0].toJSON().components;
   assert.equal(button.url, "https://staging.example.test/en/u/profile-visible");
-  assert.deepEqual(requests, []);
+  assert.deepEqual(requests, [
+    "https://staging.example.test/api/bot/profile-card?discordUserId=222&viewerDiscordUserId=222",
+  ]);
 });
 
 test("a fresh WebP replies directly and a late upload defers once", async (t) => {
@@ -91,9 +93,24 @@ test("an older interaction is deferred and edited exactly once", async () => {
   );
 });
 
+test("fast lookups report the caller for other and own profiles", async () => {
+  requests.length = 0;
+  await replyWithCard(
+    interaction({ selected: { id: "333", displayAvatarURL: () => undefined } }),
+    found(lookup()),
+  );
+  await replyWithCard(interaction(), found(lookup()));
+  assert.deepEqual(requests, [
+    "https://staging.example.test/api/bot/profile-card?discordUserId=333&viewerDiscordUserId=222",
+    "https://staging.example.test/api/bot/profile-card?discordUserId=222&viewerDiscordUserId=222",
+  ]);
+  requests.length = 0;
+});
+
 test("a missing profile is answered privately without a card", async () => {
   const call = interaction({ selected: { id: "333" } });
   await replyWithCard(call, async () => ({ card: null, wait: 1, sql: 1 }));
+  assert.deepEqual(requests, []);
   const [[name, message]] = call.calls;
   assert.equal(name, "reply");
   assert.equal(message.files, undefined);
