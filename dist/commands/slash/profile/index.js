@@ -9,8 +9,8 @@ import { errorMessage } from "../../../utils/errorMessage.js";
 import { polycordFetch, polycordLink, polycordNotice, } from "../../../utils/polycord.js";
 const REPLY_DEADLINE_MS = 1500;
 const DIRECT_UPLOAD_BYTES = 1_000_000;
-const loadCard = async (discordUserId, isOther) => {
-    const lookup = await polycordFetch(`/api/bot/profile-card?discordUserId=${discordUserId}`).catch((error) => {
+const loadCard = async (discordUserId, viewerDiscordUserId, isOther) => {
+    const lookup = await polycordFetch(`/api/bot/profile-card?discordUserId=${discordUserId}${isOther ? `&viewerDiscordUserId=${viewerDiscordUserId}` : ""}`).catch((error) => {
         console.error("Card lookup failed:", errorMessage(error));
         return null;
     });
@@ -47,7 +47,7 @@ export default createCommand("profile", "Post your Polycord profile card", async
     if (config.card.fast && (await replyWithCard(interaction)))
         return;
     const target = interaction.options.getUser("user");
-    const loading = loadCard((target ?? interaction.user).id, target !== null && target.id !== interaction.user.id);
+    const loading = loadCard((target ?? interaction.user).id, interaction.user.id, target !== null && target.id !== interaction.user.id);
     const age = Math.max(0, Date.now() - interaction.createdTimestamp);
     const early = await Promise.race([
         loading,
