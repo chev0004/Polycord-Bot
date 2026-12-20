@@ -27,6 +27,11 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
             console.error("Defer failed:", errorMessage(error));
         });
     }, Math.max(0, DEFER_AFTER_MS - entryAge));
+    const handBack = async () => {
+        clearTimeout(deferTimer);
+        await deferral;
+        return false;
+    };
     const notice = async (body) => {
         clearTimeout(deferTimer);
         if (owner === "open") {
@@ -43,16 +48,15 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
             return null;
         });
         if (!found) {
-            await notice(unavailable("Polycord couldn't be reached"));
             timing.outcome = "lookup-failed";
-            return;
+            return await handBack();
         }
         timing.pool = found.wait;
         timing.sql = found.sql;
         if (!found.card) {
             await notice(notFound(isOther));
             timing.outcome = "not-found";
-            return;
+            return true;
         }
         const card = await cardRenderer
             .render(found.card, target.displayAvatarURL({ extension: "png", size: 512 }))
@@ -61,9 +65,8 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
             return null;
         });
         if (!card) {
-            await notice(unavailable("The card couldn't be drawn"));
             timing.outcome = "render-failed";
-            return;
+            return await handBack();
         }
         Object.assign(timing, {
             queue: card.queue,
@@ -78,7 +81,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         if (card.bytes.byteLength > interaction.attachmentSizeLimit) {
             await notice(unavailable("The card couldn't be posted"));
             timing.outcome = "too-large";
-            return;
+            return true;
         }
         const message = {
             files: [
@@ -120,4 +123,5 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         timing.total = total();
         record(timing);
     }
+    return true;
 };

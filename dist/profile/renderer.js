@@ -1,21 +1,32 @@
 import { Worker } from "node:worker_threads";
 import { errorMessage } from "../utils/errorMessage.js";
 const MAX_QUEUE = 8;
-const JOB_DEADLINE_MS = 8000;
-class CardRenderer {
+const JOB_DEADLINE_MS = 30_000;
+const describeJob = ({ discordCard, targetLanguages }) => `${discordCard ?? "default"}, ${Array.isArray(targetLanguages) ? targetLanguages.length : 1} targets`;
+export class CardRenderer {
+    workerUrl;
+    deadlineMs;
     worker;
     ready;
+    warm = false;
     queue = [];
     active;
     next = 0;
     deadline;
+    constructor(workerUrl = new URL("./worker.js", import.meta.url), deadlineMs = JOB_DEADLINE_MS) {
+        this.workerUrl = workerUrl;
+        this.deadlineMs = deadlineMs;
+    }
     start() {
         this.ready ??= new Promise((resolve, reject) => {
-            const worker = new Worker(new URL("./worker.js", import.meta.url));
+            const worker = new Worker(this.workerUrl);
             this.worker = worker;
             worker.on("message", (message) => {
-                if ("ready" in message)
+                if ("ready" in message) {
+                    this.warm = true;
                     resolve(message.ready);
+                    this.pump();
+                }
                 else
                     this.finish(message);
             });
@@ -25,14 +36,17 @@ class CardRenderer {
                 this.crash(error);
             });
             worker.on("exit", (code) => {
-                reject(new Error(`Card worker exited with ${code}`));
-                this.crash(new Error(`Card worker exited with ${code}`));
+                const error = new Error(`Card worker exited with ${code}`);
+                reject(error);
+                this.crash(error);
             });
             worker.postMessage("warm");
         });
         return this.ready;
     }
     render(lookup, fallbackAvatarUrl) {
+        if (!this.warm)
+            return Promise.reject(new Error("Card worker is warming"));
         if (this.queue.length >= MAX_QUEUE)
             return Promise.reject(new Error("Card queue is full"));
         return new Promise((resolve, reject) => {
@@ -48,14 +62,14 @@ class CardRenderer {
         });
     }
     pump() {
-        if (this.active || !this.worker)
+        if (this.active || !this.warm || !this.worker)
             return;
         const job = this.queue.shift();
         if (!job)
             return;
         this.active = job;
         job.started = performance.now();
-        this.deadline = setTimeout(() => this.crash(new Error("Card render timed out")), JOB_DEADLINE_MS);
+        this.deadline = setTimeout(() => this.crash(new Error(`Card render timed out after ${this.deadlineMs} ms (${describeJob(job.lookup)})`)), this.deadlineMs);
         this.worker.postMessage({
             id: job.id,
             lookup: job.lookup,
@@ -78,7 +92,7 @@ class CardRenderer {
             job.reject(new Error("Card render failed"));
         this.pump();
     }
-    crash(error) {
+    async crash(error) {
         clearTimeout(this.deadline);
         const failed = [this.active, ...this.queue].filter(Boolean);
         this.active = undefined;
@@ -86,10 +100,11 @@ class CardRenderer {
         const worker = this.worker;
         this.worker = undefined;
         this.ready = undefined;
+        this.warm = false;
         worker?.removeAllListeners();
-        worker?.terminate().catch(() => { });
         for (const job of failed)
             job.reject(error);
+        await worker?.terminate().catch(() => { });
         this.start().catch(() => { });
     }
 }
