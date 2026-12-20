@@ -82,15 +82,16 @@ const synthetic = (extra: Partial<CardLookup>): CardLookup => ({
 
 export const warmup = async () => {
   const elapsed = startTimer();
-  const targets = [
-    { language: "es", level: "intermediate" },
-    { language: "ja", level: "beginner" },
-  ];
-  for (const layout of LAYOUTS) {
+  for (const layout of LAYOUTS)
     await render(synthetic({ discordCard: layout }));
-    await render(synthetic({ discordCard: layout, targetLanguages: targets }));
-  }
-  for (const sample of SCRIPT_SAMPLES)
-    await render(synthetic({ displayName: `Warm ${sample}` }));
+  await render(
+    synthetic({
+      displayName: `Warm ${SCRIPT_SAMPLES.join(" ")}`,
+      targetLanguages: [
+        { language: "es", level: "intermediate" },
+        { language: "ja", level: "beginner" },
+      ],
+    }),
+  );
   return elapsed();
 };

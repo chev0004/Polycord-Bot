@@ -42,7 +42,7 @@ const found = (card) => async () => ({ card, wait: 1, sql: 2 });
 
 test("a visible profile is posted once with its attachment and a link button", async () => {
   const call = interaction();
-  await replyWithCard(call, found(lookup()));
+  assert.equal(await replyWithCard(call, found(lookup())), true);
   assert.deepEqual(
     call.calls.map(([name]) => name),
     ["reply"],
@@ -101,15 +101,27 @@ test("a missing profile is answered privately without a card", async () => {
   assert.match(JSON.stringify(message.embeds), /doesn't have a public/);
 });
 
-test("a database failure is answered privately and nothing is cached", async () => {
+test("a database failure is handed back with nothing sent", async () => {
   const call = interaction();
-  await replyWithCard(call, async () => {
+  const handled = await replyWithCard(call, async () => {
     throw new Error("connection refused");
   });
-  const [[name, message]] = call.calls;
-  assert.equal(name, "reply");
-  assert.equal(message.flags, 64);
-  assert.match(JSON.stringify(message.embeds), /couldn't be reached/);
+  assert.equal(handled, false);
+  assert.deepEqual(call.calls, []);
+});
+
+test("a render failure is handed back after the deferral has settled", async (t) => {
+  t.mock.method(cardRenderer, "render", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    throw new Error("Card render timed out");
+  });
+  const call = interaction({ age: 2600 });
+  const handled = await replyWithCard(call, found(lookup()));
+  assert.equal(handled, false);
+  assert.deepEqual(
+    call.calls.map(([name]) => name),
+    ["defer"],
+  );
 });
 
 after(async () => {
