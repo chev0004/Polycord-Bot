@@ -58,10 +58,9 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
             timing.outcome = "not-found";
             return true;
         }
-        if (isOther)
-            polycordFetch(`/api/bot/profile-card?discordUserId=${target.id}&viewerDiscordUserId=${interaction.user.id}`).catch((error) => {
-                console.error("View report failed:", errorMessage(error));
-            });
+        void polycordFetch(`/api/bot/profile-card?discordUserId=${target.id}&viewerDiscordUserId=${interaction.user.id}`).catch((error) => {
+            console.error("View report failed:", errorMessage(error));
+        });
         const card = await cardRenderer
             .render(found.card, target.displayAvatarURL({ extension: "png", size: 512 }))
             .catch((error) => {

@@ -69,7 +69,7 @@ test("an interaction the fast path already deferred is not deferred again", asyn
   );
 });
 
-test("the website lookup names the caller only for another member", async () => {
+test("the website lookup sends the caller for other and own profiles", async () => {
   searches.length = 0;
   const other = interaction(0);
   other.options.getUser = () => ({ id: "333" });
@@ -78,7 +78,7 @@ test("the website lookup names the caller only for another member", async () => 
   await profile.execute(own);
   assert.deepEqual(searches.filter(Boolean), [
     "?discordUserId=333&viewerDiscordUserId=222",
-    "?discordUserId=222",
+    "?discordUserId=222&viewerDiscordUserId=222",
   ]);
 });
 

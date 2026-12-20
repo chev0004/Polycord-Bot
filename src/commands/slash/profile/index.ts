@@ -21,7 +21,7 @@ const loadCard = async (
   isOther: boolean,
 ) => {
   const lookup = await polycordFetch(
-    `/api/bot/profile-card?discordUserId=${discordUserId}${isOther ? `&viewerDiscordUserId=${viewerDiscordUserId}` : ""}`,
+    `/api/bot/profile-card?discordUserId=${discordUserId}&viewerDiscordUserId=${viewerDiscordUserId}`,
   ).catch((error: unknown) => {
     console.error("Card lookup failed:", errorMessage(error));
     return null;

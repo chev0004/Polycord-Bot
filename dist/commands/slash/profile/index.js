@@ -10,7 +10,7 @@ import { polycordFetch, polycordLink, polycordNotice, } from "../../../utils/pol
 const REPLY_DEADLINE_MS = 1500;
 const DIRECT_UPLOAD_BYTES = 1_000_000;
 const loadCard = async (discordUserId, viewerDiscordUserId, isOther) => {
-    const lookup = await polycordFetch(`/api/bot/profile-card?discordUserId=${discordUserId}${isOther ? `&viewerDiscordUserId=${viewerDiscordUserId}` : ""}`).catch((error) => {
+    const lookup = await polycordFetch(`/api/bot/profile-card?discordUserId=${discordUserId}&viewerDiscordUserId=${viewerDiscordUserId}`).catch((error) => {
         console.error("Card lookup failed:", errorMessage(error));
         return null;
     });
