@@ -91,9 +91,23 @@ test("an older interaction is deferred and edited exactly once", async () => {
   );
 });
 
+test("looking up another member reports the caller to the website once", async () => {
+  requests.length = 0;
+  await replyWithCard(
+    interaction({ selected: { id: "333", displayAvatarURL: () => undefined } }),
+    found(lookup()),
+  );
+  await replyWithCard(interaction(), found(lookup()));
+  assert.deepEqual(requests, [
+    "https://staging.example.test/api/bot/profile-card?discordUserId=333&viewerDiscordUserId=222",
+  ]);
+  requests.length = 0;
+});
+
 test("a missing profile is answered privately without a card", async () => {
   const call = interaction({ selected: { id: "333" } });
   await replyWithCard(call, async () => ({ card: null, wait: 1, sql: 1 }));
+  assert.deepEqual(requests, []);
   const [[name, message]] = call.calls;
   assert.equal(name, "reply");
   assert.equal(message.files, undefined);

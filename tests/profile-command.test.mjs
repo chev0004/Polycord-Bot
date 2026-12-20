@@ -9,9 +9,11 @@ const { default: profile } = await import(
 );
 
 const requests = [];
+const searches = [];
 globalThis.fetch = async (url) => {
-  const { pathname } = new URL(String(url));
+  const { pathname, search } = new URL(String(url));
   requests.push(pathname);
+  searches.push(search);
   if (pathname !== "/api/bot/profile-card")
     return new Response(new Uint8Array(32));
   await new Promise((resolve) => setTimeout(resolve, 150));
@@ -65,6 +67,19 @@ test("an interaction the fast path already deferred is not deferred again", asyn
     call.calls.map(([name]) => name),
     ["defer", "edit"],
   );
+});
+
+test("the website lookup names the caller only for another member", async () => {
+  searches.length = 0;
+  const other = interaction(0);
+  other.options.getUser = () => ({ id: "333" });
+  await profile.execute(other);
+  const own = interaction(0);
+  await profile.execute(own);
+  assert.deepEqual(searches.filter(Boolean), [
+    "?discordUserId=333&viewerDiscordUserId=222",
+    "?discordUserId=222",
+  ]);
 });
 
 after(() => {
