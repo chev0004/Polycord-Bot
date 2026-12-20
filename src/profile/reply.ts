@@ -35,7 +35,7 @@ const unavailable = (title: string) =>
 export const replyWithCard = async (
   interaction: ChatInputCommandInteraction,
   lookup = lookupProfile,
-) => {
+): Promise<boolean> => {
   const total = startTimer();
   const entryAge = Math.max(0, Date.now() - interaction.createdTimestamp);
   const target = interaction.options.getUser("user") ?? interaction.user;
@@ -52,6 +52,12 @@ export const replyWithCard = async (
     },
     Math.max(0, DEFER_AFTER_MS - entryAge),
   );
+
+  const handBack = async () => {
+    clearTimeout(deferTimer);
+    await deferral;
+    return false;
+  };
 
   const notice = async (body: ReturnType<typeof polycordNotice>) => {
     clearTimeout(deferTimer);
@@ -70,16 +76,15 @@ export const replyWithCard = async (
       return null;
     });
     if (!found) {
-      await notice(unavailable("Polycord couldn't be reached"));
       timing.outcome = "lookup-failed";
-      return;
+      return await handBack();
     }
     timing.pool = found.wait;
     timing.sql = found.sql;
     if (!found.card) {
       await notice(notFound(isOther));
       timing.outcome = "not-found";
-      return;
+      return true;
     }
 
     const card = await cardRenderer
@@ -92,9 +97,8 @@ export const replyWithCard = async (
         return null;
       });
     if (!card) {
-      await notice(unavailable("The card couldn't be drawn"));
       timing.outcome = "render-failed";
-      return;
+      return await handBack();
     }
     Object.assign(timing, {
       queue: card.queue,
@@ -112,7 +116,7 @@ export const replyWithCard = async (
     if (card.bytes.byteLength > interaction.attachmentSizeLimit) {
       await notice(unavailable("The card couldn't be posted"));
       timing.outcome = "too-large";
-      return;
+      return true;
     }
     const message = {
       files: [
@@ -159,4 +163,5 @@ export const replyWithCard = async (
     timing.total = total();
     record(timing);
   }
+  return true;
 };

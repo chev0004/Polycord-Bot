@@ -77,10 +77,7 @@ export default createCommand(
   "profile",
   "Post your Polycord profile card",
   async (interaction) => {
-    if (config.card.fast) {
-      await replyWithCard(interaction);
-      return;
-    }
+    if (config.card.fast && (await replyWithCard(interaction))) return;
     const target = interaction.options.getUser("user");
     const loading = loadCard(
       (target ?? interaction.user).id,
@@ -91,7 +88,7 @@ export default createCommand(
       loading,
       delay(Math.max(0, REPLY_DEADLINE_MS - age)),
     ]);
-    if (!early) await interaction.deferReply();
+    if (!early && !interaction.deferred) await interaction.deferReply();
     const card = early ?? (await loading);
 
     if ("notice" in card) {
