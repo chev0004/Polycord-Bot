@@ -6,7 +6,7 @@ Discord bot for Polycord.
 
 | Layer         | Tech                           |
 | ------------- | ------------------------------ |
-| Runtime       | Node 18+                       |
+| Runtime       | Node 24                        |
 | Language      | TypeScript                     |
 | Discord       | discord.js 14                  |
 | Lint / format | Biome                          |
