@@ -67,7 +67,7 @@ Staff commands are in-house too. Pass `inHouse: true` to `createCommand` for an 
 
    Fast cards use PNG for stills and animated WebP at 25 fps for motion. The first frame and ordinary transitions are lossless. Now Playing uses quality 85 for the moving regions and keeps the original spinning avatar. Unchanged frames hold for their original duration. The worker encodes up to 32 patches at once in memory and discards the card after sending it.
 
-   `PROFILE_TIMING_LOG` is optional. Set it to a file path and the bot appends one JSON line per `/profile` with phase timings in milliseconds, the layout, the file type, the byte size and the outcome. It records no IDs, names, avatar URLs or tokens.
+   `PROFILE_TIMING_LOG` is optional. Set it to a file path and the bot appends one JSON line per `/profile` with phase timings in milliseconds, the layout, the file type, the byte size and the outcome. It records no IDs, names, avatar URLs or tokens. The owner can run `/trace on:true` to get the same timings as a private message after their own `/profile` runs, and `/trace on:false` to stop both. Trace starts on only when `PROFILE_TIMING_LOG` is set.
 
 3. **Build and run**
 

@@ -1,5 +1,5 @@
 import { AttachmentBuilder, MessageFlags, } from "discord.js";
-import { isTestInstance } from "../config/env.js";
+import { config } from "../config/env.js";
 import { Colors } from "../constants/Colors.js";
 import { errorMessage } from "../utils/errorMessage.js";
 import { polycordFetch, polycordLink, polycordNotice, } from "../utils/polycord.js";
@@ -161,7 +161,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         timing.delivery = delivery();
         timing.outcome = "sent";
         timing.total = total();
-        if (switches.trace && isTestInstance)
+        if (switches.trace && interaction.user.id === config.ids.owner)
             await report().catch((error) => console.error("Trace reply failed:", errorMessage(error)));
         if (key && !hit && card.avatar !== "timeout")
             writeCard(key, card).catch((error) => console.error("Card cache write failed:", errorMessage(error)));

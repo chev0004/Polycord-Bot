@@ -3,7 +3,7 @@ import {
   type ChatInputCommandInteraction,
   MessageFlags,
 } from "discord.js";
-import { isTestInstance } from "../config/env.js";
+import { config } from "../config/env.js";
 import { Colors } from "../constants/Colors.js";
 import { errorMessage } from "../utils/errorMessage.js";
 import {
@@ -231,7 +231,7 @@ export const replyWithCard = async (
     timing.delivery = delivery();
     timing.outcome = "sent";
     timing.total = total();
-    if (switches.trace && isTestInstance)
+    if (switches.trace && interaction.user.id === config.ids.owner)
       await report().catch((error: unknown) =>
         console.error("Trace reply failed:", errorMessage(error)),
       );
