@@ -30,7 +30,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 // "default" to the CommonJS "module.exports" for node compatibility.
 isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target, mod));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-// ../../../node_modules/tslib/tslib.es6.mjs
+// node_modules/tslib/tslib.es6.mjs
 var tslib_es6_exports = {};
 __export(tslib_es6_exports, {
     __addDisposableResource: () => __addDisposableResource,
@@ -545,7 +545,7 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 }
 var extendStatics, __assign, __createBinding, __setModuleDefault, ownKeys, _SuppressedError, tslib_es6_default;
 var init_tslib_es6 = __esm({
-    "../../../node_modules/tslib/tslib.es6.mjs"() {
+    "node_modules/tslib/tslib.es6.mjs"() {
         extendStatics = function (d, b) {
             extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function (d2, b2) {
                 d2.__proto__ = b2;
@@ -638,9 +638,9 @@ var init_tslib_es6 = __esm({
         };
     }
 });
-// ../../../node_modules/@formatjs/fast-memoize/index.js
+// node_modules/@formatjs/fast-memoize/index.js
 var require_fast_memoize = __commonJS({
-    "../../../node_modules/@formatjs/fast-memoize/index.js"(exports) {
+    "node_modules/@formatjs/fast-memoize/index.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.strategies = void 0;
@@ -717,9 +717,9 @@ var require_fast_memoize = __commonJS({
         };
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/error.js
+// node_modules/@formatjs/icu-messageformat-parser/error.js
 var require_error = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/error.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/error.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.ErrorKind = void 0;
@@ -754,9 +754,9 @@ var require_error = __commonJS({
         })(ErrorKind || (exports.ErrorKind = ErrorKind = {}));
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/types.js
+// node_modules/@formatjs/icu-messageformat-parser/types.js
 var require_types = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/types.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/types.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.SKELETON_TYPE = exports.TYPE = void 0;
@@ -838,9 +838,9 @@ var require_types = __commonJS({
         }
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/regex.generated.js
+// node_modules/@formatjs/icu-messageformat-parser/regex.generated.js
 var require_regex_generated = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/regex.generated.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/regex.generated.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.WHITE_SPACE_REGEX = exports.SPACE_SEPARATOR_REGEX = void 0;
@@ -848,9 +848,9 @@ var require_regex_generated = __commonJS({
         exports.WHITE_SPACE_REGEX = /[\t-\r \x85\u200E\u200F\u2028\u2029]/;
     }
 });
-// ../../../node_modules/@formatjs/icu-skeleton-parser/date-time.js
+// node_modules/@formatjs/icu-skeleton-parser/date-time.js
 var require_date_time = __commonJS({
-    "../../../node_modules/@formatjs/icu-skeleton-parser/date-time.js"(exports) {
+    "node_modules/@formatjs/icu-skeleton-parser/date-time.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.parseDateTimeSkeleton = parseDateTimeSkeleton;
@@ -972,18 +972,18 @@ var require_date_time = __commonJS({
         }
     }
 });
-// ../../../node_modules/@formatjs/icu-skeleton-parser/regex.generated.js
+// node_modules/@formatjs/icu-skeleton-parser/regex.generated.js
 var require_regex_generated2 = __commonJS({
-    "../../../node_modules/@formatjs/icu-skeleton-parser/regex.generated.js"(exports) {
+    "node_modules/@formatjs/icu-skeleton-parser/regex.generated.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.WHITE_SPACE_REGEX = void 0;
         exports.WHITE_SPACE_REGEX = /[\t-\r \x85\u200E\u200F\u2028\u2029]/i;
     }
 });
-// ../../../node_modules/@formatjs/icu-skeleton-parser/number.js
+// node_modules/@formatjs/icu-skeleton-parser/number.js
 var require_number = __commonJS({
-    "../../../node_modules/@formatjs/icu-skeleton-parser/number.js"(exports) {
+    "node_modules/@formatjs/icu-skeleton-parser/number.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.parseNumberSkeletonFromString = parseNumberSkeletonFromString;
@@ -1291,9 +1291,9 @@ var require_number = __commonJS({
         }
     }
 });
-// ../../../node_modules/@formatjs/icu-skeleton-parser/index.js
+// node_modules/@formatjs/icu-skeleton-parser/index.js
 var require_icu_skeleton_parser = __commonJS({
-    "../../../node_modules/@formatjs/icu-skeleton-parser/index.js"(exports) {
+    "node_modules/@formatjs/icu-skeleton-parser/index.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -1301,9 +1301,9 @@ var require_icu_skeleton_parser = __commonJS({
         tslib_1.__exportStar(require_number(), exports);
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/time-data.generated.js
+// node_modules/@formatjs/icu-messageformat-parser/time-data.generated.js
 var require_time_data_generated = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/time-data.generated.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/time-data.generated.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.timeData = void 0;
@@ -2724,9 +2724,9 @@ var require_time_data_generated = __commonJS({
         };
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/date-time-pattern-generator.js
+// node_modules/@formatjs/icu-messageformat-parser/date-time-pattern-generator.js
 var require_date_time_pattern_generator = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/date-time-pattern-generator.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/date-time-pattern-generator.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.getBestPattern = getBestPattern;
@@ -2795,9 +2795,9 @@ var require_date_time_pattern_generator = __commonJS({
         }
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/parser.js
+// node_modules/@formatjs/icu-messageformat-parser/parser.js
 var require_parser = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/parser.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/parser.js"(exports) {
         "use strict";
         var _a;
         Object.defineProperty(exports, "__esModule", { value: true });
@@ -3627,9 +3627,9 @@ var require_parser = __commonJS({
         }
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/manipulator.js
+// node_modules/@formatjs/icu-messageformat-parser/manipulator.js
 var require_manipulator = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/manipulator.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/manipulator.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.hoistSelectors = hoistSelectors;
@@ -3743,9 +3743,9 @@ var require_manipulator = __commonJS({
         }
     }
 });
-// ../../../node_modules/@formatjs/icu-messageformat-parser/index.js
+// node_modules/@formatjs/icu-messageformat-parser/index.js
 var require_icu_messageformat_parser = __commonJS({
-    "../../../node_modules/@formatjs/icu-messageformat-parser/index.js"(exports) {
+    "node_modules/@formatjs/icu-messageformat-parser/index.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.isStructurallySame = exports._Parser = void 0;
@@ -3799,9 +3799,9 @@ var require_icu_messageformat_parser = __commonJS({
             } });
     }
 });
-// ../../../node_modules/intl-messageformat/src/error.js
+// node_modules/intl-messageformat/src/error.js
 var require_error2 = __commonJS({
-    "../../../node_modules/intl-messageformat/src/error.js"(exports) {
+    "node_modules/intl-messageformat/src/error.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.MissingValueError = exports.InvalidValueTypeError = exports.InvalidValueError = exports.FormatError = exports.ErrorCode = void 0;
@@ -3860,9 +3860,9 @@ var require_error2 = __commonJS({
         exports.MissingValueError = MissingValueError;
     }
 });
-// ../../../node_modules/intl-messageformat/src/formatters.js
+// node_modules/intl-messageformat/src/formatters.js
 var require_formatters = __commonJS({
-    "../../../node_modules/intl-messageformat/src/formatters.js"(exports) {
+    "node_modules/intl-messageformat/src/formatters.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.PART_TYPE = void 0;
@@ -4011,9 +4011,9 @@ var require_formatters = __commonJS({
         }
     }
 });
-// ../../../node_modules/intl-messageformat/src/core.js
+// node_modules/intl-messageformat/src/core.js
 var require_core = __commonJS({
-    "../../../node_modules/intl-messageformat/src/core.js"(exports) {
+    "node_modules/intl-messageformat/src/core.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.IntlMessageFormat = void 0;
@@ -4246,9 +4246,9 @@ var require_core = __commonJS({
         exports.IntlMessageFormat = IntlMessageFormat;
     }
 });
-// ../../../node_modules/intl-messageformat/index.js
+// node_modules/intl-messageformat/index.js
 var require_intl_messageformat = __commonJS({
-    "../../../node_modules/intl-messageformat/index.js"(exports) {
+    "node_modules/intl-messageformat/index.js"(exports) {
         "use strict";
         Object.defineProperty(exports, "__esModule", { value: true });
         exports.IntlMessageFormat = void 0;
@@ -4263,9 +4263,9 @@ var require_intl_messageformat = __commonJS({
         exports.default = core_1.IntlMessageFormat;
     }
 });
-// ../../../node_modules/react/cjs/react.production.js
+// node_modules/react/cjs/react.production.js
 var require_react_production = __commonJS({
-    "../../../node_modules/react/cjs/react.production.js"(exports) {
+    "node_modules/react/cjs/react.production.js"(exports) {
         "use strict";
         var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
         var REACT_PORTAL_TYPE = Symbol.for("react.portal");
@@ -4652,9 +4652,9 @@ var require_react_production = __commonJS({
         exports.version = "19.0.8";
     }
 });
-// ../../../node_modules/react/index.js
+// node_modules/react/index.js
 var require_react = __commonJS({
-    "../../../node_modules/react/index.js"(exports, module) {
+    "node_modules/react/index.js"(exports, module) {
         "use strict";
         if (true) {
             module.exports = require_react_production();
@@ -4664,9 +4664,9 @@ var require_react = __commonJS({
         }
     }
 });
-// ../../../node_modules/react/cjs/react-jsx-runtime.production.js
+// node_modules/react/cjs/react-jsx-runtime.production.js
 var require_react_jsx_runtime_production = __commonJS({
-    "../../../node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
         "use strict";
         var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
         var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
@@ -4695,9 +4695,9 @@ var require_react_jsx_runtime_production = __commonJS({
         exports.jsxs = jsxProd;
     }
 });
-// ../../../node_modules/react/jsx-runtime.js
+// node_modules/react/jsx-runtime.js
 var require_jsx_runtime = __commonJS({
-    "../../../node_modules/react/jsx-runtime.js"(exports, module) {
+    "node_modules/react/jsx-runtime.js"(exports, module) {
         "use strict";
         if (true) {
             module.exports = require_react_jsx_runtime_production();
@@ -6115,7 +6115,7 @@ var formatCurrentTime = (timezone, format = "24hr", locale = "en", now = /* @__P
         return "";
     }
 };
-// ../../../node_modules/use-intl/dist/esm/production/initializeConfig-JxT5lzW-.js
+// node_modules/use-intl/dist/esm/production/initializeConfig-JxT5lzW-.js
 var import_intl_messageformat = __toESM(require_intl_messageformat(), 1);
 var import_react = __toESM(require_react(), 1);
 var import_fast_memoize = __toESM(require_fast_memoize(), 1);
@@ -6275,7 +6275,7 @@ function S(e2, t3) {
 var N = 86400;
 var y = 7 * N;
 var F = 365 * N;
-// ../../../node_modules/use-intl/dist/esm/production/core.js
+// node_modules/use-intl/dist/esm/production/core.js
 function m2({ _cache: a2 = m(), _formatters: i2 = g(a2), getMessageFallback: m3 = u, messages: c2, namespace: f3, onError: g2 = c, ...l2 }) {
     return (function ({ messages: a3, namespace: r2, ...t3 }, o2) {
         return a3 = a3[o2], r2 = S(r2, o2), E({ ...t3, messages: a3, namespace: r2 });
@@ -7606,6 +7606,8 @@ var en_default = {
         userViewed: "{user} viewed your profile",
         guestViewed: "A guest viewed your profile",
         anonymousUserViewed: "Someone viewed your profile",
+        discordUserViewed: "{user} viewed your profile on Discord",
+        discordAnonymousViewed: "Someone viewed your profile on Discord",
         anonymousShareAlert: "Someone shared your profile",
         userShared: "{user} shared your profile",
         guestShared: "A guest shared your profile",
@@ -7639,7 +7641,6 @@ var en_default = {
         tabSponsors: "Sponsors",
         tabTags: "Tags",
         tagsTitle: "Default tags",
-        tagsIntro: "Organize the tags people add. Export them, have an LLM group them into categories and mark related spellings, paste the result back, check it, then save it as default tags and aliases.",
         tagsExport: "Export tags",
         tagsExported: "{count, plural, one {# tag exported} other {# tags exported}}",
         tagsExportHint: "Copy this into an LLM along with the result format. Tags created after the export are never touched by the result.",
@@ -7650,7 +7651,23 @@ var en_default = {
         tagsCheck: "Check result",
         tagsSave: "Save",
         tagsSaved: "Saved. The new default tags and aliases are live.",
-        tagsValid: "The result is valid: {defaults, plural, one {# new default tag} other {# new default tags}}, {aliases, plural, one {# alias} other {# aliases}}, {merges, plural, one {# merge} other {# merges}}.",
+        tagsValid: "The result is valid: {defaults, plural, one {# new default tag} other {# new default tags}}, {aliases, plural, one {# alias} other {# aliases}}, {merges, plural, one {# merge} other {# merges}}{declined, plural, =0 {} other {, # not changing}}.",
+        tagsKindDefault: "New default",
+        tagsKindAlias: "Alias",
+        tagsKindMerge: "Merge",
+        tagsReviewSpellings: "{count, plural, one {# spelling} other {# spellings}}",
+        tagsReviewEnglish: "Shown in English",
+        tagsReviewJapanese: "Shown in Japanese",
+        tagsReviewReading: "Reading",
+        tagsReviewNewCategory: "New category",
+        tagsReviewTyped: "Typed by users",
+        tagsReviewBecomes: "Becomes",
+        tagsReviewNoChange: "No change",
+        tagsReviewNotChanged: "Not changed",
+        tagsReviewNotChanging: "Not changing ({count})",
+        tagsDecline: "Don't change",
+        tagsDeclineGroup: "Don't change group",
+        tagsUndo: "Undo",
         tagsInvalidJson: "The pasted text is not valid JSON.",
         tagsErrors: "{count, plural, one {# problem} other {# problems}} found",
         tagErrorFormat: "The result is not in the expected format: {message}",
@@ -13242,6 +13259,9 @@ var staged = (node, { show = [], lite = false }, inside) => {
 // src/features/Profile/DiscordCard/image/render.tsx
 var import_jsx_runtime19 = __toESM(require_jsx_runtime());
 var FPS = 25;
+var setDiscordCardFps = (fps) => {
+    FPS = fps;
+};
 var IMAGE_LAYOUTS = {
     classic: [ClassicImage, cycling(17, { varies: true })],
     rank: [RankImage, rankMotion],
@@ -13344,6 +13364,10 @@ var renderDiscordCardStill = async (card, measure = measureLoad) => {
             channels: 4
         }
     }).png().toBuffer());
+};
+var renderDiscordCardClock = async (card, time, measure = measureLoad) => {
+    const { shot } = await measure("prepare", () => prepare({ ...card, data: { ...card.data, time } }));
+    return measure("draw", () => shot());
 };
 // scripts/bot-card/entry.ts
 import { measureLoad as measureLoad2 } from "./trace.js";
@@ -13535,7 +13559,4 @@ var renderDiscordCardAnimation = async (card, measure = measureLoad2) => {
     const animation = await prepareDiscordCardAnimation(card, measure);
     return measure("encode", () => encodeWebp(animation, card.layout !== "now-playing"));
 };
-var setDiscordCardFps = (fps) => {
-    FPS = fps;
-};
-export { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill, setDiscordCardFps };
+export { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardClock, renderDiscordCardStill, setDiscordCardFps };

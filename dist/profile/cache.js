@@ -10,10 +10,15 @@ const rendererVersion = createHash("sha1")
 export const cardKey = (lookup, avatarUrl) => createHash("sha1")
     .update(JSON.stringify([
     rendererVersion,
-    Math.floor(Date.now() / 60_000),
     avatarUrl,
     switches.fps,
     lookup,
+    [
+        lookup.premiumGrantedUntil,
+        lookup.discordPaidUntil,
+        lookup.discordAppUntil,
+    ].map((until) => Date.parse(until) > Date.now()),
+    process.env.POLYCORD_PREMIUM_USER_IDS,
 ]))
     .digest("hex");
 export const readCard = async (key) => {
