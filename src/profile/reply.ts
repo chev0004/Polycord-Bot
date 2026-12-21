@@ -135,7 +135,7 @@ export const replyWithCard = async (
     const avatarUrl = target.displayAvatarURL({ extension: "png", size: 512 });
     const key = switches.cache ? cardKey(found.card, avatarUrl) : undefined;
     const drawn = startTimer();
-    const stored = key ? await readCard(key) : null;
+    const stored = key ? await readCard(target.id, key) : null;
     const hit =
       stored && (!stored.clock || stored.clock.minute === minuteOf(Date.now()))
         ? stored
@@ -236,7 +236,7 @@ export const replyWithCard = async (
         console.error("Trace reply failed:", errorMessage(error)),
       );
     if (key && !hit && card.avatar !== "timeout")
-      writeCard(key, card).catch((error: unknown) =>
+      writeCard(target.id, { ...card, key }).catch((error: unknown) =>
         console.error("Card cache write failed:", errorMessage(error)),
       );
   } catch (error) {

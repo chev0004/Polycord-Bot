@@ -66,6 +66,14 @@ export const lookupProfile = async (id: string) => {
   }
 };
 
+export const changedProfiles = async (since: Date) => {
+  const { rows } = await pool.query<{ id: string }>(
+    "select bot_card.changed_profiles($1) as id",
+    [since],
+  );
+  return rows.map((row) => row.id);
+};
+
 export const verifyCardLogin = async () => {
   const { rows } = await pool.query<{ ok: boolean; reads: boolean }>(
     `select pg_has_role(current_user, 'bot_card_reader', 'member') as ok,
