@@ -92,7 +92,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         const avatarUrl = target.displayAvatarURL({ extension: "png", size: 512 });
         const key = switches.cache ? cardKey(found.card, avatarUrl) : undefined;
         const drawn = startTimer();
-        const stored = key ? await readCard(key) : null;
+        const stored = key ? await readCard(target.id, key) : null;
         const hit = stored && (!stored.clock || stored.clock.minute === minuteOf(Date.now()))
             ? stored
             : null;
@@ -164,7 +164,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         if (switches.trace && interaction.user.id === config.ids.owner)
             await report().catch((error) => console.error("Trace reply failed:", errorMessage(error)));
         if (key && !hit && card.avatar !== "timeout")
-            writeCard(key, card).catch((error) => console.error("Card cache write failed:", errorMessage(error)));
+            writeCard(target.id, { ...card, key }).catch((error) => console.error("Card cache write failed:", errorMessage(error)));
     }
     catch (error) {
         console.error("Card reply failed:", errorMessage(error));

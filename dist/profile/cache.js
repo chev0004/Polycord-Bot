@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { config } from "../config/env.js";
 import { switches } from "./switches.js";
 const NEWLINE = 10;
+const UNUSED_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const cardPath = (userId) => join(config.card.cacheDir, userId);
 const rendererVersion = createHash("sha1")
     .update(await readFile(new URL("./card/renderer.generated.js", import.meta.url)))
     .digest("hex");
@@ -21,18 +23,24 @@ export const cardKey = (lookup, avatarUrl) => createHash("sha1")
     process.env.POLYCORD_PREMIUM_USER_IDS,
 ]))
     .digest("hex");
-export const readCard = async (key) => {
-    const path = join(config.card.cacheDir, key);
-    const file = await readFile(path).catch(() => null);
+const load = async (userId) => {
+    const file = await readFile(cardPath(userId)).catch(() => null);
     if (!file)
         return null;
     const header = file.indexOf(NEWLINE);
-    const now = new Date();
-    utimes(path, now, now).catch(() => { });
     return {
         ...JSON.parse(file.subarray(0, header).toString()),
         bytes: file.subarray(header + 1),
     };
+};
+export const hasCard = async (userId, key) => (await load(userId))?.key === key;
+export const readCard = async (userId, key) => {
+    const card = await load(userId);
+    if (card?.key !== key)
+        return null;
+    const now = new Date();
+    utimes(cardPath(userId), now, now).catch(() => { });
+    return card;
 };
 const evict = async () => {
     const files = await Promise.all((await readdir(config.card.cacheDir)).map(async (name) => {
@@ -47,11 +55,16 @@ const evict = async () => {
         total -= file.size;
     }
 };
-export const writeCard = async (key, { bytes, ...stored }) => {
+export const writeCard = async (userId, { bytes, ...stored }, unused = false) => {
     await mkdir(config.card.cacheDir, { recursive: true });
-    const path = join(config.card.cacheDir, key);
+    const path = cardPath(userId);
     const partial = `${path}.${randomUUID()}.tmp`;
     await writeFile(partial, Buffer.concat([Buffer.from(`${JSON.stringify(stored)}\n`), bytes]));
+    if (unused) {
+        const previous = await stat(path).catch(() => null);
+        const used = new Date(Math.max(previous?.mtimeMs ?? 0, Date.now() - UNUSED_AGE_MS));
+        await utimes(partial, used, used);
+    }
     await rename(partial, path);
     await evict();
 };

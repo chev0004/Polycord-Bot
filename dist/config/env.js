@@ -42,7 +42,7 @@ export const config = {
         databaseUrl: process.env.CARD_DATABASE_URL,
         timingLog: process.env.PROFILE_TIMING_LOG,
         cacheDir: process.env.PROFILE_CACHE_DIR || "cache/cards",
-        cacheBytes: Number(process.env.PROFILE_CACHE_BYTES || 4 * 1024 ** 3),
+        cacheBytes: Number(process.env.PROFILE_CACHE_BYTES || 5_000_000_000),
     },
 };
 if (config.card.fast && !config.card.databaseUrl)
