@@ -10,6 +10,7 @@ const folder = await mkdtemp(join(tmpdir(), "card-timing-"));
 process.env.PROFILE_TIMING_LOG = join(folder, "timing.jsonl");
 const { replyWithCard } = await import("../dist/profile/reply.js");
 const { cardRenderer } = await import("../dist/profile/renderer.js");
+const { switches } = await import("../dist/profile/switches.js");
 
 const requests = [];
 globalThis.fetch = async (url) => {
@@ -57,6 +58,24 @@ test("a visible profile is posted once with its attachment and a link button", a
   assert.deepEqual(requests, [
     "https://staging.example.test/api/bot/profile-card?discordUserId=222&viewerDiscordUserId=222",
   ]);
+});
+
+test("only the owner gets the timings, and only while trace is on", async () => {
+  const run = async (id) => {
+    const call = interaction();
+    call.user.id = id;
+    call.fetchReply = async () => ({ createdTimestamp: Date.now() });
+    await replyWithCard(call, found(lookup()));
+    return call.calls.filter(([name]) => name === "followUp");
+  };
+  assert.deepEqual(await run("222"), []);
+  const [[, report]] = await run("3");
+  assert.equal(report.flags, 64);
+  assert.match(report.content, /^\*\*\/profile timings\*\* \(total ≈/);
+  assert.match(report.content, /Posted directly/);
+  switches.trace = false;
+  assert.deepEqual(await run("3"), []);
+  switches.trace = true;
 });
 
 test("a fresh WebP replies directly and a late upload defers once", async (t) => {
