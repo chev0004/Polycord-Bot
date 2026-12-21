@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -15,6 +15,7 @@ const { cardRenderer } = await import("../dist/profile/renderer.js");
 const { cardKey, readCard, writeCard } = await import(
   "../dist/profile/cache.js"
 );
+const { drawAhead } = await import("../dist/listeners/profile/predraw.js");
 const { saveSwitches, switches } = await import("../dist/profile/switches.js");
 
 globalThis.fetch = async () => new Response(null, { status: 200 });
@@ -181,6 +182,62 @@ test("the oldest cards are removed when the cap is passed", async () => {
   await writeCard("new", { ...card(2), key: "b" });
   assert.equal(await readCard("old", "a"), null);
   assert.equal((await readCard("new", "b")).bytes[0], 2);
+});
+
+const drawn = async () => ({
+  extension: "webp",
+  bytes: new Uint8Array(10),
+  layout: "rank",
+  targets: 1,
+  avatar: "loaded",
+  queue: 0,
+  phases: {},
+});
+const client = {
+  users: {
+    fetch: async () => ({ displayAvatarURL: () => "https://cdn.test/a.png" }),
+  },
+};
+const daysSinceUse = async (userId) =>
+  (Date.now() - (await stat(join(folder, "cards", userId))).mtimeMs) /
+  86_400_000;
+
+test("a card drawn ahead is sent without rendering again", async (t) => {
+  switches.cache = true;
+  t.mock.getter(cardRenderer, "idle", () => true);
+  const render = t.mock.method(cardRenderer, "render", drawn);
+  assert.equal(await drawAhead(client, "3", found), true);
+  assert.equal(await drawAhead(client, "3", found), false);
+  assert.equal(Math.round(await daysSinceUse("3")), 30);
+  await replyWithCard(interaction(), found);
+  assert.equal(render.mock.callCount(), 1);
+  assert.equal((await rows()).at(-1).cache, "hit");
+  switches.cache = false;
+});
+
+test("a redraw replaces the member's card and keeps when it was used", async (t) => {
+  switches.cache = true;
+  t.mock.getter(cardRenderer, "idle", () => true);
+  t.mock.method(cardRenderer, "render", drawn);
+  const changed = async () => ({
+    card: lookup({ displayName: "Edited" }),
+    wait: 1,
+    sql: 2,
+  });
+  assert.equal(await drawAhead(client, "3", changed), true);
+  assert.ok((await daysSinceUse("3")) < 1);
+  assert.deepEqual(
+    (await readdir(process.env.PROFILE_CACHE_DIR)).filter((n) => n === "3"),
+    ["3"],
+  );
+  switches.cache = false;
+});
+
+test("a member without a public card is not drawn", async (t) => {
+  const render = t.mock.method(cardRenderer, "render", drawn);
+  const hidden = async () => ({ card: null, wait: 1, sql: 2 });
+  assert.equal(await drawAhead(client, "4", hidden), false);
+  assert.equal(render.mock.callCount(), 0);
 });
 
 test("the cache and frame rate choices outlive a restart", async () => {
