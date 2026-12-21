@@ -30,6 +30,8 @@ const interaction = () => {
     reply: async (body) => calls.push(["reply", body]),
     deferReply: async () => calls.push(["defer"]),
     editReply: async (body) => calls.push(["edit", body]),
+    fetchReply: async () => ({ createdTimestamp: Date.now() }),
+    followUp: async (body) => calls.push(["followUp", body]),
   };
 };
 
@@ -75,6 +77,10 @@ test("a miss renders and stores, the next request is a hit without rendering", a
   await replyWithCard(second, found);
   assert.equal(render.mock.callCount(), 1);
   const [, message] = second.calls[0];
+  const [, report] = second.calls[1];
+  assert.equal(report.flags, 64);
+  assert.match(report.content, /^\*\*\/profile timings\*\* \(total ≈/);
+  assert.match(report.content, /Card ready: .*already saved in the cache/);
   assert.equal(message.files[0].name, "polycord-card.webp");
   assert.deepEqual(
     (await rows()).slice(-2).map((row) => [row.cache, row.layout, row.bytes]),

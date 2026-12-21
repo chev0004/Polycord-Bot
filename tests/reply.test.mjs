@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 import { environment, lookup } from "./support.mjs";
 
 environment();
+delete process.env.TEST_GUILD_ID;
 const folder = await mkdtemp(join(tmpdir(), "card-timing-"));
 process.env.PROFILE_TIMING_LOG = join(folder, "timing.jsonl");
 const { replyWithCard } = await import("../dist/profile/reply.js");
