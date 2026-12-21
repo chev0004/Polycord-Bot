@@ -114,6 +114,50 @@ test("a card whose avatar timed out is not stored", async (t) => {
   switches.cache = false;
 });
 
+test("a card from an earlier minute is sent back to have its clock redrawn", async (t) => {
+  switches.cache = true;
+  const clock = { minute: 0, time: "00:00" };
+  const render = t.mock.method(cardRenderer, "render", async () => ({
+    extension: "webp",
+    bytes: new Uint8Array(10),
+    layout: "rank",
+    targets: 1,
+    avatar: "loaded",
+    clock,
+    queue: 0,
+    phases: {},
+  }));
+  const someone = async () => ({
+    card: lookup({ displayName: "Clocked" }),
+    wait: 1,
+    sql: 2,
+  });
+  await replyWithCard(interaction(), someone);
+  await settle();
+  await replyWithCard(interaction(), someone);
+  await settle();
+  const [first, second] = render.mock.calls;
+  assert.equal(first.arguments[3], undefined);
+  assert.deepEqual(second.arguments[3].clock, clock);
+  assert.equal(second.arguments[3].bytes.byteLength, 10);
+  assert.deepEqual(
+    (await rows()).slice(-2).map((row) => row.cache),
+    ["miss", "stamped"],
+  );
+  switches.cache = false;
+});
+
+test("the key outlives the minute but not a lapsed subscription", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1) });
+  const profile = lookup({ premiumGrantedUntil: "2026-01-01T01:00:00Z" });
+  const key = () => cardKey(profile, "https://cdn.test/a.png");
+  const first = key();
+  t.mock.timers.tick(60_000);
+  assert.equal(key(), first);
+  t.mock.timers.tick(60 * 60_000);
+  assert.notEqual(key(), first);
+});
+
 test("a change to the profile or the avatar is a different key", () => {
   const key = cardKey(lookup(), "https://cdn.test/a.png");
   assert.equal(key, cardKey(lookup(), "https://cdn.test/a.png"));
