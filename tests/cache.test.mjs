@@ -176,11 +176,11 @@ test("the oldest cards are removed when the cap is passed", async () => {
     targets: 1,
     bytes: new Uint8Array(600).fill(fill),
   });
-  await writeCard("old", card(1));
+  await writeCard("old", { ...card(1), key: "a" });
   await new Promise((resolve) => setTimeout(resolve, 20));
-  await writeCard("new", card(2));
-  assert.equal(await readCard("old"), null);
-  assert.equal((await readCard("new")).bytes[0], 2);
+  await writeCard("new", { ...card(2), key: "b" });
+  assert.equal(await readCard("old", "a"), null);
+  assert.equal((await readCard("new", "b")).bytes[0], 2);
 });
 
 test("the cache and frame rate choices outlive a restart", async () => {

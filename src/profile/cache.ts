@@ -16,6 +16,7 @@ import type { Clock } from "./stamp.js";
 import { switches } from "./switches.js";
 
 type StoredCard = {
+  key: string;
   extension: "png" | "webp";
   layout: string;
   targets: number;
@@ -23,6 +24,8 @@ type StoredCard = {
 };
 
 const NEWLINE = 10;
+
+const cardPath = (userId: string) => join(config.card.cacheDir, userId);
 
 const rendererVersion = createHash("sha1")
   .update(
@@ -48,17 +51,22 @@ export const cardKey = (lookup: CardLookup, avatarUrl: string) =>
     )
     .digest("hex");
 
-export const readCard = async (key: string) => {
-  const path = join(config.card.cacheDir, key);
-  const file = await readFile(path).catch(() => null);
+const load = async (userId: string) => {
+  const file = await readFile(cardPath(userId)).catch(() => null);
   if (!file) return null;
   const header = file.indexOf(NEWLINE);
-  const now = new Date();
-  utimes(path, now, now).catch(() => {});
   return {
     ...(JSON.parse(file.subarray(0, header).toString()) as StoredCard),
     bytes: file.subarray(header + 1),
   };
+};
+
+export const readCard = async (userId: string, key: string) => {
+  const card = await load(userId);
+  if (card?.key !== key) return null;
+  const now = new Date();
+  utimes(cardPath(userId), now, now).catch(() => {});
+  return card;
 };
 
 const evict = async () => {
@@ -77,11 +85,11 @@ const evict = async () => {
 };
 
 export const writeCard = async (
-  key: string,
+  userId: string,
   { bytes, ...stored }: StoredCard & { bytes: Uint8Array },
 ) => {
   await mkdir(config.card.cacheDir, { recursive: true });
-  const path = join(config.card.cacheDir, key);
+  const path = cardPath(userId);
   const partial = `${path}.${randomUUID()}.tmp`;
   await writeFile(
     partial,
