@@ -12,12 +12,14 @@ import {
 import { join } from "node:path";
 import { config } from "../config/env.js";
 import type { CardLookup } from "./lookup.js";
+import type { Clock } from "./stamp.js";
 import { switches } from "./switches.js";
 
 type StoredCard = {
   extension: "png" | "webp";
   layout: string;
   targets: number;
+  clock?: Clock;
 };
 
 const NEWLINE = 10;
@@ -33,10 +35,15 @@ export const cardKey = (lookup: CardLookup, avatarUrl: string) =>
     .update(
       JSON.stringify([
         rendererVersion,
-        Math.floor(Date.now() / 60_000),
         avatarUrl,
         switches.fps,
         lookup,
+        [
+          lookup.premiumGrantedUntil,
+          lookup.discordPaidUntil,
+          lookup.discordAppUntil,
+        ].map((until) => Date.parse(until as string) > Date.now()),
+        process.env.POLYCORD_PREMIUM_USER_IDS,
       ]),
     )
     .digest("hex");

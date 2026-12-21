@@ -7,7 +7,7 @@ import {
   setDiscordCardFps,
 } from "./card/renderer.generated.js";
 import type { CardLookup } from "./lookup.js";
-import { startTimer } from "./timing.js";
+import { minuteOf, startTimer } from "./timing.js";
 
 export const render = async (
   lookup: CardLookup,
@@ -24,7 +24,8 @@ export const render = async (
       phases[name] = (phases[name] ?? 0) + elapsed();
     }
   };
-  const card = discordCardFromLookup(lookup, new Date());
+  const now = new Date();
+  const card = discordCardFromLookup(lookup, now);
   const extension = botCardExtension(card) as "png" | "webp";
   const elapsed = startTimer();
   const avatar = await loadAvatar([card.data.avatarUrl, fallbackAvatarUrl]);
@@ -44,6 +45,13 @@ export const render = async (
       : lookup.avatarUrl
         ? ("timeout" as const)
         : ("missing" as const),
+    clock: card.data.time
+      ? {
+          minute: minuteOf(now.getTime()),
+          time: card.data.time as string,
+          avatarUrl: avatar ?? undefined,
+        }
+      : undefined,
     phases,
   };
 };

@@ -15,7 +15,7 @@ import { cardKey, readCard, writeCard } from "./cache.js";
 import { lookupProfile } from "./lookup.js";
 import { cardRenderer } from "./renderer.js";
 import { switches } from "./switches.js";
-import { startTimer } from "./timing.js";
+import { minuteOf, startTimer } from "./timing.js";
 import { record } from "./timingLog.js";
 
 const DEFER_AFTER_MS = 2300;
@@ -135,12 +135,21 @@ export const replyWithCard = async (
     const avatarUrl = target.displayAvatarURL({ extension: "png", size: 512 });
     const key = switches.cache ? cardKey(found.card, avatarUrl) : undefined;
     const drawn = startTimer();
-    const hit = key ? await readCard(key) : null;
-    timing.cache = key ? (hit ? "hit" : "miss") : "off";
+    const stored = key ? await readCard(key) : null;
+    const hit =
+      stored && (!stored.clock || stored.clock.minute === minuteOf(Date.now()))
+        ? stored
+        : null;
+    timing.cache = key ? (hit ? "hit" : stored ? "stamped" : "miss") : "off";
     const card = hit
       ? { ...hit, queue: 0, avatar: "cached", phases: {} }
       : await cardRenderer
-          .render(found.card, avatarUrl, switches.fps)
+          .render(
+            found.card,
+            avatarUrl,
+            switches.fps,
+            stored?.clock && { ...stored, clock: stored.clock },
+          )
           .catch((error: unknown) => {
             console.error("Card render failed:", errorMessage(error));
             return null;
@@ -153,7 +162,9 @@ export const replyWithCard = async (
       `Card ready: ${seconds(drawn())}, ${
         hit
           ? "already saved in the cache"
-          : `drawn now (cache ${timing.cache}, ${Object.entries(card.phases)
+          : `${stored ? "saved card, clock redrawn" : `drawn now, cache ${timing.cache}`} (${Object.entries(
+              card.phases,
+            )
               .map(([name, ms]) => `${name} ${seconds(ms)}`)
               .join(", ")})`
       }`,

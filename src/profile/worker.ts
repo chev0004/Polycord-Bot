@@ -1,6 +1,7 @@
 import { parentPort } from "node:worker_threads";
 import type { CardLookup } from "./lookup.js";
 import { render } from "./render.js";
+import { type ClockedCard, restamp } from "./stamp.js";
 import { warmup } from "./warmup.js";
 
 export type RenderRequest = {
@@ -8,6 +9,7 @@ export type RenderRequest = {
   lookup: CardLookup;
   fallbackAvatarUrl?: string;
   fps?: number;
+  stored?: ClockedCard;
 };
 
 export type RenderResponse =
@@ -20,11 +22,9 @@ parentPort?.on("message", async (request: RenderRequest | "warm") => {
     return;
   }
   try {
-    const result = await render(
-      request.lookup,
-      request.fallbackAvatarUrl,
-      request.fps,
-    );
+    const result = request.stored
+      ? await restamp(request.lookup, request.stored)
+      : await render(request.lookup, request.fallbackAvatarUrl, request.fps);
     const bytes = Uint8Array.from(result.bytes);
     parentPort?.postMessage({ id: request.id, ok: true, ...result, bytes }, [
       bytes.buffer,
