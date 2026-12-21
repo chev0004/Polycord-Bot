@@ -44,7 +44,7 @@ export class CardRenderer {
         });
         return this.ready;
     }
-    render(lookup, fallbackAvatarUrl) {
+    render(lookup, fallbackAvatarUrl, fps, stored) {
         if (!this.warm)
             return Promise.reject(new Error("Card worker is warming"));
         if (this.queue.length >= MAX_QUEUE)
@@ -54,6 +54,8 @@ export class CardRenderer {
                 id: this.next++,
                 lookup,
                 fallbackAvatarUrl,
+                fps,
+                stored,
                 queued: performance.now(),
                 resolve,
                 reject,
@@ -74,6 +76,8 @@ export class CardRenderer {
             id: job.id,
             lookup: job.lookup,
             fallbackAvatarUrl: job.fallbackAvatarUrl,
+            fps: job.fps,
+            stored: job.stored,
         });
     }
     finish(message) {

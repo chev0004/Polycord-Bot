@@ -5,6 +5,7 @@ import { lookup } from "./support.mjs";
 
 const { render } = await import("../dist/profile/render.js");
 const { loadAvatar } = await import("../dist/profile/avatar.js");
+const { restamp } = await import("../dist/profile/stamp.js");
 
 const fetches = [];
 globalThis.fetch = async (url) => {
@@ -131,5 +132,27 @@ test("a photo avatar is drawn above the record grooves", async () => {
       );
   } finally {
     globalThis.fetch = previous;
+  }
+});
+
+test("a saved card with the clock redrawn matches a fresh one", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1, 16, 0) });
+  const decoded = (card) =>
+    sharp(card.bytes, { animated: true }).ensureAlpha().raw().toBuffer();
+  for (const targets of [["es"], ["es", "ja"]]) {
+    const profile = lookup({
+      targetLanguages: targets.map((language) => ({
+        language,
+        level: "beginner",
+      })),
+    });
+    const saved = await render(profile);
+    t.mock.timers.tick(467 * 60_000);
+    const stamped = await restamp(profile, saved);
+    const fresh = await render(profile);
+    assert.notEqual(stamped.clock.time, saved.clock.time);
+    assert.equal(stamped.clock.time, fresh.clock.time);
+    assert.ok((await decoded(stamped)).equals(await decoded(fresh)));
+    assert.ok(!(await decoded(saved)).equals(await decoded(fresh)));
   }
 });

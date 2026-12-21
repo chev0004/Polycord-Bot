@@ -1,8 +1,8 @@
 {
-  "source": "5b62bf2dd4504e596a501e784190ab4e79996e0b",
+  "source": "be44abab87ae0968d5e59011749980ef17289444",
   "esbuild": "0.25.10",
   "files": {
-    "renderer.generated.ts": "96d56929404cff845f7bf46b3ce5b7f8fdafa86388df671ada8294f672e8064b",
+    "renderer.generated.ts": "a377b1e8a7512775f8a7fb142fe81d1d07baf032096f640aee151781aa71cda7",
     "dash.generated.ts": "3b987941667bf51bd950b473f1bd6e6b7fb0d0ce9a4822a04a945b01e82c6565"
   }
 }

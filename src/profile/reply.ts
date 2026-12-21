@@ -11,10 +11,11 @@ import {
   polycordLink,
   polycordNotice,
 } from "../utils/polycord.js";
+import { cardKey, readCard, writeCard } from "./cache.js";
 import { lookupProfile } from "./lookup.js";
 import { cardRenderer } from "./renderer.js";
 import { switches } from "./switches.js";
-import { startTimer } from "./timing.js";
+import { minuteOf, startTimer } from "./timing.js";
 import { record } from "./timingLog.js";
 
 const DEFER_AFTER_MS = 2300;
@@ -131,27 +132,46 @@ export const replyWithCard = async (
       console.error("View report failed:", errorMessage(error));
     });
 
+    const avatarUrl = target.displayAvatarURL({ extension: "png", size: 512 });
+    const key = switches.cache ? cardKey(found.card, avatarUrl) : undefined;
     const drawn = startTimer();
-    const card = await cardRenderer
-      .render(
-        found.card,
-        target.displayAvatarURL({ extension: "png", size: 512 }),
-      )
-      .catch((error: unknown) => {
-        console.error("Card render failed:", errorMessage(error));
-        return null;
-      });
+    const stored = key ? await readCard(key) : null;
+    const hit =
+      stored && (!stored.clock || stored.clock.minute === minuteOf(Date.now()))
+        ? stored
+        : null;
+    timing.cache = key ? (hit ? "hit" : stored ? "stamped" : "miss") : "off";
+    const card = hit
+      ? { ...hit, queue: 0, avatar: "cached", phases: {} }
+      : await cardRenderer
+          .render(
+            found.card,
+            avatarUrl,
+            switches.fps,
+            stored?.clock && { ...stored, clock: stored.clock },
+          )
+          .catch((error: unknown) => {
+            console.error("Card render failed:", errorMessage(error));
+            return null;
+          });
     if (!card) {
       timing.outcome = "render-failed";
       return await handBack();
     }
     lines.push(
-      `Card ready: ${seconds(drawn())} (${Object.entries(card.phases)
-        .map(([name, ms]) => `${name} ${seconds(ms)}`)
-        .join(", ")})`,
-      `Card: ${card.layout}, ${(card.bytes.byteLength / 1e6).toFixed(2)} MB`,
+      `Card ready: ${seconds(drawn())}, ${
+        hit
+          ? "already saved in the cache"
+          : `${stored ? "saved card, clock redrawn" : `drawn now, cache ${timing.cache}`} (${Object.entries(
+              card.phases,
+            )
+              .map(([name, ms]) => `${name} ${seconds(ms)}`)
+              .join(", ")})`
+      }`,
+      `Card: ${card.layout}, ${(card.bytes.byteLength / 1e6).toFixed(2)} MB, ${switches.fps} fps`,
     );
     Object.assign(timing, {
+      fps: switches.fps,
       queue: card.queue,
       bytes: card.bytes.byteLength,
       extension: card.extension,
@@ -214,6 +234,10 @@ export const replyWithCard = async (
     if (switches.trace && interaction.user.id === config.ids.owner)
       await report().catch((error: unknown) =>
         console.error("Trace reply failed:", errorMessage(error)),
+      );
+    if (key && !hit && card.avatar !== "timeout")
+      writeCard(key, card).catch((error: unknown) =>
+        console.error("Card cache write failed:", errorMessage(error)),
       );
   } catch (error) {
     console.error("Card reply failed:", errorMessage(error));
