@@ -3,7 +3,7 @@ import { switches } from "../../profile/switches.js";
 import { createCommand } from "./commandBuilder.js";
 
 export const createSwitchCommand = (
-  name: keyof typeof switches,
+  name: "trace" | "cache",
   description: string,
 ) =>
   createCommand(

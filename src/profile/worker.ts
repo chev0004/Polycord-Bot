@@ -7,6 +7,7 @@ export type RenderRequest = {
   id: number;
   lookup: CardLookup;
   fallbackAvatarUrl?: string;
+  fps?: number;
 };
 
 export type RenderResponse =
@@ -19,7 +20,11 @@ parentPort?.on("message", async (request: RenderRequest | "warm") => {
     return;
   }
   try {
-    const result = await render(request.lookup, request.fallbackAvatarUrl);
+    const result = await render(
+      request.lookup,
+      request.fallbackAvatarUrl,
+      request.fps,
+    );
     const bytes = Uint8Array.from(result.bytes);
     parentPort?.postMessage({ id: request.id, ok: true, ...result, bytes }, [
       bytes.buffer,

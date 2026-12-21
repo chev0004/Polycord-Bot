@@ -140,7 +140,7 @@ export const replyWithCard = async (
     const card = hit
       ? { ...hit, queue: 0, avatar: "cached", phases: {} }
       : await cardRenderer
-          .render(found.card, avatarUrl)
+          .render(found.card, avatarUrl, switches.fps)
           .catch((error: unknown) => {
             console.error("Card render failed:", errorMessage(error));
             return null;
@@ -157,9 +157,10 @@ export const replyWithCard = async (
               .map(([name, ms]) => `${name} ${seconds(ms)}`)
               .join(", ")})`
       }`,
-      `Card: ${card.layout}, ${(card.bytes.byteLength / 1e6).toFixed(2)} MB`,
+      `Card: ${card.layout}, ${(card.bytes.byteLength / 1e6).toFixed(2)} MB, ${switches.fps} fps`,
     );
     Object.assign(timing, {
+      fps: switches.fps,
       queue: card.queue,
       bytes: card.bytes.byteLength,
       extension: card.extension,

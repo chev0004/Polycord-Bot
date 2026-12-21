@@ -12,6 +12,7 @@ import {
 import { join } from "node:path";
 import { config } from "../config/env.js";
 import type { CardLookup } from "./lookup.js";
+import { switches } from "./switches.js";
 
 type StoredCard = {
   extension: "png" | "webp";
@@ -34,6 +35,7 @@ export const cardKey = (lookup: CardLookup, avatarUrl: string) =>
         rendererVersion,
         Math.floor(Date.now() / 60_000),
         avatarUrl,
+        switches.fps,
         lookup,
       ]),
     )

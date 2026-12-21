@@ -11,6 +11,7 @@ type Job = {
   id: number;
   lookup: CardLookup;
   fallbackAvatarUrl?: string;
+  fps?: number;
   queued: number;
   started?: number;
   resolve: (result: Rendered & { queue: number }) => void;
@@ -60,7 +61,7 @@ export class CardRenderer {
     return this.ready;
   }
 
-  render(lookup: CardLookup, fallbackAvatarUrl?: string) {
+  render(lookup: CardLookup, fallbackAvatarUrl?: string, fps?: number) {
     if (!this.warm) return Promise.reject(new Error("Card worker is warming"));
     if (this.queue.length >= MAX_QUEUE)
       return Promise.reject(new Error("Card queue is full"));
@@ -69,6 +70,7 @@ export class CardRenderer {
         id: this.next++,
         lookup,
         fallbackAvatarUrl,
+        fps,
         queued: performance.now(),
         resolve,
         reject,
@@ -96,6 +98,7 @@ export class CardRenderer {
       id: job.id,
       lookup: job.lookup,
       fallbackAvatarUrl: job.fallbackAvatarUrl,
+      fps: job.fps,
     });
   }
 

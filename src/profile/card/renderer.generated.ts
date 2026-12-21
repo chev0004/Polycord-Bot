@@ -14787,9 +14787,13 @@ var renderDiscordCardAnimation = async (card, measure = measureLoad2) => {
     () => encodeWebp(animation, card.layout !== "now-playing")
   );
 };
+var setDiscordCardFps = (fps) => {
+  FPS = fps;
+};
 export {
   botCardExtension,
   discordCardFromLookup,
   renderDiscordCardAnimation,
-  renderDiscordCardStill
+  renderDiscordCardStill,
+  setDiscordCardFps
 };

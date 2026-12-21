@@ -4,6 +4,7 @@ import {
   discordCardFromLookup,
   renderDiscordCardAnimation,
   renderDiscordCardStill,
+  setDiscordCardFps,
 } from "./card/renderer.generated.js";
 import type { CardLookup } from "./lookup.js";
 import { startTimer } from "./timing.js";
@@ -11,7 +12,9 @@ import { startTimer } from "./timing.js";
 export const render = async (
   lookup: CardLookup,
   fallbackAvatarUrl?: string,
+  fps = 25,
 ) => {
+  setDiscordCardFps(fps);
   const phases: Record<string, number> = {};
   const measure = async <T>(name: string, run: () => Promise<T> | T) => {
     const elapsed = startTimer();
