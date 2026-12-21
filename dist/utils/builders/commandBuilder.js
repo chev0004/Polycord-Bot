@@ -13,7 +13,7 @@ import { config } from "../../config/env.js";
  * @param {function(SlashCommandBuilder): SlashCommandBuilder} [options.setup] An optional function to configure the SlashCommandBuilder.
  * @returns {Object} A command object compatible with the bot's command handler.
  */
-export const createCommand = (name, description, execute, { ownerOnly = false, adminOnly = false, inHouse = false, testOnly = false, guildOnly = true, setup = (builder) => builder, allowedChannels = [], } = {}) => {
+export const createCommand = (name, description, execute, { ownerOnly = false, adminOnly = false, inHouse = false, guildOnly = true, setup = (builder) => builder, allowedChannels = [], } = {}) => {
     const builder = new SlashCommandBuilder()
         .setName(name)
         .setDescription(description)
@@ -38,7 +38,6 @@ export const createCommand = (name, description, execute, { ownerOnly = false, a
         data,
         ownerOnly,
         inHouse,
-        testOnly,
         async execute(interaction, client, options) {
             if (guildOnly &&
                 (!interaction.guild ||

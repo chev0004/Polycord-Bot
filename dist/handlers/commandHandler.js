@@ -71,7 +71,7 @@ export default class CommandHandler {
             const rest = new REST({ version: "10" }).setToken(config.tokens.discord);
             const guildRoute = Routes.applicationGuildCommands(config.ids.client, config.ids.guild);
             const commandsJSON = (inHouse) => this.commands
-                .filter((command) => !command.testOnly && Boolean(command.inHouse) === inHouse)
+                .filter((command) => Boolean(command.inHouse) === inHouse)
                 .map((command) => command.data.toJSON());
             if (isTestInstance) {
                 await rest.put(guildRoute, { body: this.commandsArray });

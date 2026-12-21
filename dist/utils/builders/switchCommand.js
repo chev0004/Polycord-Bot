@@ -1,15 +1,16 @@
 import { MessageFlags } from "discord.js";
-import { switches } from "../../profile/switches.js";
+import { saveSwitches, switches } from "../../profile/switches.js";
 import { createCommand } from "./commandBuilder.js";
 export const createSwitchCommand = (name, description) => createCommand(name, description, async (interaction) => {
     switches[name] = interaction.options.getBoolean("on", true);
+    await saveSwitches();
     await interaction.reply({
         content: `${name} is ${switches[name] ? "on" : "off"}.`,
         flags: MessageFlags.Ephemeral,
     });
 }, {
     ownerOnly: true,
-    testOnly: true,
+    inHouse: true,
     setup: (builder) => {
         builder.addBooleanOption((option) => option
             .setName("on")
