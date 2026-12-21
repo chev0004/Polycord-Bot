@@ -63,6 +63,10 @@ export class CardRenderer {
     return this.ready;
   }
 
+  get idle() {
+    return this.warm && !this.active && this.queue.length === 0;
+  }
+
   render(
     lookup: CardLookup,
     fallbackAvatarUrl?: string,

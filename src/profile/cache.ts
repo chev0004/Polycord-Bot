@@ -24,6 +24,7 @@ type StoredCard = {
 };
 
 const NEWLINE = 10;
+const UNUSED_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const cardPath = (userId: string) => join(config.card.cacheDir, userId);
 
@@ -61,6 +62,9 @@ const load = async (userId: string) => {
   };
 };
 
+export const hasCard = async (userId: string, key: string) =>
+  (await load(userId))?.key === key;
+
 export const readCard = async (userId: string, key: string) => {
   const card = await load(userId);
   if (card?.key !== key) return null;
@@ -87,6 +91,7 @@ const evict = async () => {
 export const writeCard = async (
   userId: string,
   { bytes, ...stored }: StoredCard & { bytes: Uint8Array },
+  unused = false,
 ) => {
   await mkdir(config.card.cacheDir, { recursive: true });
   const path = cardPath(userId);
@@ -95,6 +100,13 @@ export const writeCard = async (
     partial,
     Buffer.concat([Buffer.from(`${JSON.stringify(stored)}\n`), bytes]),
   );
+  if (unused) {
+    const previous = await stat(path).catch(() => null);
+    const used = new Date(
+      Math.max(previous?.mtimeMs ?? 0, Date.now() - UNUSED_AGE_MS),
+    );
+    await utimes(partial, used, used);
+  }
   await rename(partial, path);
   await evict();
 };
