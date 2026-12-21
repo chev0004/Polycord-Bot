@@ -1,5 +1,5 @@
 import { MessageFlags } from "discord.js";
-import { switches } from "../../../profile/switches.js";
+import { saveSwitches, switches } from "../../../profile/switches.js";
 import { createCommand } from "../../../utils/builders/commandBuilder.js";
 
 export default createCommand(
@@ -7,6 +7,7 @@ export default createCommand(
   "Set the frame rate /profile animations are drawn at",
   async (interaction) => {
     switches.fps = interaction.options.getInteger("rate", true);
+    await saveSwitches();
     await interaction.reply({
       content: `fps is ${switches.fps}.`,
       flags: MessageFlags.Ephemeral,
@@ -14,7 +15,7 @@ export default createCommand(
   },
   {
     ownerOnly: true,
-    testOnly: true,
+    inHouse: true,
     setup: (builder) => {
       builder.addIntegerOption((option) =>
         option

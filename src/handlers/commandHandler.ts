@@ -33,7 +33,6 @@ export interface Command {
   ownerOnly?: boolean;
   adminOnly?: boolean;
   inHouse?: boolean;
-  testOnly?: boolean;
   guildOnly?: boolean;
   allowedChannels?: string[];
   requiredPermissions?: PermissionResolvable[];
@@ -123,10 +122,7 @@ export default class CommandHandler {
       );
       const commandsJSON = (inHouse: boolean) =>
         this.commands
-          .filter(
-            (command) =>
-              !command.testOnly && Boolean(command.inHouse) === inHouse,
-          )
+          .filter((command) => Boolean(command.inHouse) === inHouse)
           .map((command) => command.data.toJSON());
 
       if (isTestInstance) {
