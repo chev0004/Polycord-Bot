@@ -69,6 +69,8 @@ Staff commands are in-house too. Pass `inHouse: true` to `createCommand` for an 
 
    `PROFILE_TIMING_LOG` is optional. Set it to a file path and the bot appends one JSON line per `/profile` with phase timings in milliseconds, the layout, the file type, the byte size and the outcome. It records no IDs, names, avatar URLs or tokens. The owner can run `/trace on:true` to get the same timings as a private message after their own `/profile` runs, and `/trace on:false` to stop both. Trace starts on only when `PROFILE_TIMING_LOG` is set.
 
+   Fast cards are also saved to disk, in `cache/cards` unless `PROFILE_CACHE_DIR` says otherwise, up to `PROFILE_CACHE_BYTES` (4 GB by default) with the least recently used removed first. A saved card is reused until the profile or avatar changes, and in a later minute only its clock is redrawn. The owner can turn this off and on with `/cache`, and set the animation frame rate to 25 or 60 for everyone with `/fps`. Both settings survive restarts. At 60 fps the heaviest Now Playing cards can pass the 10 MB upload limit, and those are not posted.
+
 3. **Build and run**
 
    ```bash
