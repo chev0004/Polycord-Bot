@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile, } from "node:fs/promises";
 import { join } from "node:path";
 import { config } from "../config/env.js";
+import { switches } from "./switches.js";
 const NEWLINE = 10;
 const rendererVersion = createHash("sha1")
     .update(await readFile(new URL("./card/renderer.generated.js", import.meta.url)))
@@ -11,6 +12,7 @@ export const cardKey = (lookup, avatarUrl) => createHash("sha1")
     rendererVersion,
     Math.floor(Date.now() / 60_000),
     avatarUrl,
+    switches.fps,
     lookup,
 ]))
     .digest("hex");

@@ -13535,4 +13535,7 @@ var renderDiscordCardAnimation = async (card, measure = measureLoad2) => {
     const animation = await prepareDiscordCardAnimation(card, measure);
     return measure("encode", () => encodeWebp(animation, card.layout !== "now-playing"));
 };
-export { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill };
+var setDiscordCardFps = (fps) => {
+    FPS = fps;
+};
+export { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill, setDiscordCardFps };

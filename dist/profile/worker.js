@@ -7,7 +7,7 @@ parentPort?.on("message", async (request) => {
         return;
     }
     try {
-        const result = await render(request.lookup, request.fallbackAvatarUrl);
+        const result = await render(request.lookup, request.fallbackAvatarUrl, request.fps);
         const bytes = Uint8Array.from(result.bytes);
         parentPort?.postMessage({ id: request.id, ok: true, ...result, bytes }, [
             bytes.buffer,

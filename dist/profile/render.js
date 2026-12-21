@@ -1,7 +1,8 @@
 import { loadAvatar } from "./avatar.js";
-import { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill, } from "./card/renderer.generated.js";
+import { botCardExtension, discordCardFromLookup, renderDiscordCardAnimation, renderDiscordCardStill, setDiscordCardFps, } from "./card/renderer.generated.js";
 import { startTimer } from "./timing.js";
-export const render = async (lookup, fallbackAvatarUrl) => {
+export const render = async (lookup, fallbackAvatarUrl, fps = 25) => {
+    setDiscordCardFps(fps);
     const phases = {};
     const measure = async (name, run) => {
         const elapsed = startTimer();
