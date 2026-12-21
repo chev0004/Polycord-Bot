@@ -1,4 +1,5 @@
 import { AttachmentBuilder, MessageFlags, } from "discord.js";
+import { isTestInstance } from "../config/env.js";
 import { Colors } from "../constants/Colors.js";
 import { errorMessage } from "../utils/errorMessage.js";
 import { polycordFetch, polycordLink, polycordNotice, } from "../utils/polycord.js";
@@ -11,6 +12,7 @@ import { record } from "./timingLog.js";
 const DEFER_AFTER_MS = 2300;
 const UPLOAD_BYTES_PER_MS = 3000;
 const UPLOAD_FLOOR_MS = 800;
+const seconds = (ms) => `${(ms / 1000).toFixed(2)} s`;
 const notFound = (isOther) => isOther
     ? polycordNotice(Colors.polycord, "No public profile", "That member doesn't have a public Polycord profile.")
     : polycordNotice(Colors.polycord, "No public profile yet", "Create a Polycord profile or make yours public, then post your card with /profile.", ["Set up profile", "/en/profile"]);
@@ -23,9 +25,32 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
     const timing = { entryAge };
     let owner = "open";
     let deferral;
+    const lines = [];
+    const started = Date.now();
+    let responded = 0;
+    const timed = async (label, run) => {
+        const start = Date.now();
+        await run();
+        const end = Date.now();
+        responded ||= (start + end) / 2;
+        lines.push(`${label}: ${seconds(end - start)} (at ${seconds(start - started)})`);
+    };
+    const report = async () => {
+        const finished = Date.now();
+        const reply = await interaction.fetchReply();
+        const offset = reply.createdTimestamp - responded;
+        await interaction.followUp({
+            content: [
+                `**/profile timings** (total ≈${seconds(finished + offset - interaction.createdTimestamp)} from pressing enter, ${seconds(finished - started)} in the bot)`,
+                `Discord to bot: ≈${seconds(started + offset - interaction.createdTimestamp)}`,
+                ...lines,
+            ].join("\n"),
+            flags: MessageFlags.Ephemeral,
+        });
+    };
     const deferTimer = setTimeout(() => {
         owner = "deferred";
-        deferral = interaction.deferReply().catch((error) => {
+        deferral = timed("Thinking… shown, while the card loads", () => interaction.deferReply()).catch((error) => {
             console.error("Defer failed:", errorMessage(error));
         });
     }, Math.max(0, DEFER_AFTER_MS - entryAge));
@@ -55,6 +80,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         }
         timing.pool = found.wait;
         timing.sql = found.sql;
+        lines.push(`Lookup: ${seconds(found.wait + found.sql)} (connection ${seconds(found.wait)}, query ${seconds(found.sql)})`);
         if (!found.card) {
             await notice(notFound(isOther));
             timing.outcome = "not-found";
@@ -65,6 +91,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         });
         const avatarUrl = target.displayAvatarURL({ extension: "png", size: 512 });
         const key = switches.cache ? cardKey(found.card, avatarUrl) : undefined;
+        const drawn = startTimer();
         const hit = key ? await readCard(key) : null;
         timing.cache = key ? (hit ? "hit" : "miss") : "off";
         const card = hit
@@ -79,6 +106,11 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
             timing.outcome = "render-failed";
             return await handBack();
         }
+        lines.push(`Card ready: ${seconds(drawn())}, ${hit
+            ? "already saved in the cache"
+            : `drawn now (cache ${timing.cache}, ${Object.entries(card.phases)
+                .map(([name, ms]) => `${name} ${seconds(ms)}`)
+                .join(", ")})`}`, `Card: ${card.layout}, ${(card.bytes.byteLength / 1e6).toFixed(2)} MB`);
         Object.assign(timing, {
             queue: card.queue,
             bytes: card.bytes.byteLength,
@@ -109,21 +141,24 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
         const upload = UPLOAD_FLOOR_MS + card.bytes.byteLength / UPLOAD_BYTES_PER_MS;
         if (owner === "open" && readyAge + upload > 2800) {
             owner = "deferred";
-            deferral = interaction.deferReply();
+            deferral = timed("Thinking… shown, card too big to post directly", () => interaction.deferReply());
         }
         timing.readyAge = readyAge;
         const delivery = startTimer();
         if (owner === "open") {
-            await interaction.reply(message);
+            await timed("Posted directly, no thinking…", () => interaction.reply(message));
             timing.mode = "direct";
         }
         else {
             await deferral;
-            await interaction.editReply(message);
+            await timed("Upload to Discord", () => interaction.editReply(message));
             timing.mode = "deferred";
         }
         timing.delivery = delivery();
         timing.outcome = "sent";
+        timing.total = total();
+        if (switches.trace && isTestInstance)
+            await report().catch((error) => console.error("Trace reply failed:", errorMessage(error)));
         if (key && !hit && card.avatar !== "timeout")
             writeCard(key, card).catch((error) => console.error("Card cache write failed:", errorMessage(error)));
     }
@@ -133,7 +168,7 @@ export const replyWithCard = async (interaction, lookup = lookupProfile) => {
     }
     finally {
         clearTimeout(deferTimer);
-        timing.total = total();
+        timing.total ??= total();
         record(timing);
     }
     return true;
