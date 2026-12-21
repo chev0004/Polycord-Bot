@@ -7,6 +7,7 @@ import ListenerHandler from "./handlers/listenerHandler.js";
 import { verifyCardLogin } from "./profile/lookup.js";
 import { cardRenderer } from "./profile/renderer.js";
 import { errorMessage } from "./utils/errorMessage.js";
+import { checkPersistence } from "./utils/persistenceMarker.js";
 import { polycordFetch } from "./utils/polycord.js";
 const DISCORD_TOKEN = config.tokens.discord;
 const discordClient = new Client({
@@ -35,6 +36,7 @@ const interactionHandler = new InteractionHandler(discordClient, sharedOptions);
 })();
 discordClient.once("clientReady", async (client) => {
     console.log(`Logged in as ${client.user.tag}! Bot is ready.`);
+    await checkPersistence().catch((error) => console.error("Persistence check failed:", errorMessage(error)));
     const health = await polycordFetch("/api/bot/health").catch(() => null);
     console.log(health?.ok
         ? "Polycord accepted the bot key."
