@@ -42,6 +42,13 @@ export const readCard = async (userId, key) => {
     utimes(cardPath(userId), now, now).catch(() => { });
     return card;
 };
+export const keepCards = async (userIds) => {
+    const kept = new Set(userIds);
+    for (const name of await readdir(config.card.cacheDir).catch(() => [])) {
+        if (!kept.has(name) && !name.endsWith(".tmp"))
+            await rm(join(config.card.cacheDir, name), { force: true });
+    }
+};
 const evict = async () => {
     const files = await Promise.all((await readdir(config.card.cacheDir)).map(async (name) => {
         const { size, mtimeMs } = await stat(join(config.card.cacheDir, name));

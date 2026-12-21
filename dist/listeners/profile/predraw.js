@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { config } from "../../config/env.js";
-import { cardKey, hasCard, writeCard } from "../../profile/cache.js";
+import { cardKey, hasCard, keepCards, writeCard } from "../../profile/cache.js";
 import { changedProfiles, lookupProfile } from "../../profile/lookup.js";
 import { cardRenderer } from "../../profile/renderer.js";
 import { switches } from "../../profile/switches.js";
@@ -8,6 +8,7 @@ import { createListener } from "../../utils/builders/listenerBuilder.js";
 import { errorMessage } from "../../utils/errorMessage.js";
 const POLL_MS = 60_000;
 const OVERLAP_MS = 2 * POLL_MS;
+const PRUNE_MS = 10 * 60_000;
 export const drawAhead = async (client, userId, lookup = lookupProfile) => {
     const { card } = await lookup(userId);
     if (!card)
@@ -55,6 +56,13 @@ export default createListener("Card drawing", "clientReady", (client) => {
         if (drawn)
             console.log(`Cards drawn ahead: ${drawn}.`);
     };
+    const prune = () => changedProfiles(new Date(0))
+        .then(keepCards)
+        .catch((error) => {
+        console.error("Removing old cards failed:", errorMessage(error));
+    });
+    prune();
+    setInterval(prune, PRUNE_MS);
     const run = async () => {
         await drawChanged().catch((error) => {
             const message = errorMessage(error);
