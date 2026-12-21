@@ -12,7 +12,7 @@ process.env.PROFILE_CACHE_BYTES = "1000";
 process.env.PROFILE_TIMING_LOG = join(folder, "timing.jsonl");
 const { replyWithCard } = await import("../dist/profile/reply.js");
 const { cardRenderer } = await import("../dist/profile/renderer.js");
-const { cardKey, readCard, writeCard } = await import(
+const { cardKey, keepCards, readCard, writeCard } = await import(
   "../dist/profile/cache.js"
 );
 const { drawAhead } = await import("../dist/listeners/profile/predraw.js");
@@ -231,6 +231,20 @@ test("a redraw replaces the member's card and keeps when it was used", async (t)
     ["3"],
   );
   switches.cache = false;
+});
+
+test("cards of members who are no longer public are removed", async () => {
+  const card = {
+    key: "a",
+    extension: "png",
+    layout: "rank",
+    targets: 1,
+    bytes: new Uint8Array(10),
+  };
+  await writeCard("5", card);
+  await writeCard("6", card);
+  await keepCards(["5"]);
+  assert.deepEqual(await readdir(process.env.PROFILE_CACHE_DIR), ["5"]);
 });
 
 test("a member without a public card is not drawn", async (t) => {
