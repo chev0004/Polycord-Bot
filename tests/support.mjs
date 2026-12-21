@@ -1,3 +1,7 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 export const lookup = (extra = {}) => ({
   profileId: "profile-visible",
   discordUserId: "111",
@@ -43,5 +47,6 @@ export const environment = () => {
     POLYCORD_BOT_KEY: "test-key",
     PROFILE_FAST: "true",
     CARD_DATABASE_URL: "postgresql://localhost/unused",
+    PROFILE_CACHE_DIR: join(mkdtempSync(join(tmpdir(), "card-test-")), "cards"),
   });
 };

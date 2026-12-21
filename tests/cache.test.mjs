@@ -15,7 +15,7 @@ const { cardRenderer } = await import("../dist/profile/renderer.js");
 const { cardKey, readCard, writeCard } = await import(
   "../dist/profile/cache.js"
 );
-const { switches } = await import("../dist/profile/switches.js");
+const { saveSwitches, switches } = await import("../dist/profile/switches.js");
 
 globalThis.fetch = async () => new Response(null, { status: 200 });
 
@@ -25,7 +25,7 @@ const interaction = () => {
     calls,
     createdTimestamp: Date.now(),
     attachmentSizeLimit: 10_000_000,
-    user: { id: "222", displayAvatarURL: () => "https://cdn.test/a.png" },
+    user: { id: "3", displayAvatarURL: () => "https://cdn.test/a.png" },
     options: { getUser: () => null },
     reply: async (body) => calls.push(["reply", body]),
     deferReply: async () => calls.push(["defer"]),
@@ -44,6 +44,7 @@ const rows = async () =>
     .map((line) => JSON.parse(line));
 
 test("the cache stays out of the way while it is off", async (t) => {
+  switches.cache = false;
   const render = t.mock.method(cardRenderer, "render", async () => ({
     extension: "webp",
     bytes: new Uint8Array(100),
@@ -180,4 +181,14 @@ test("the oldest cards are removed when the cap is passed", async () => {
   await writeCard("new", card(2));
   assert.equal(await readCard("old"), null);
   assert.equal((await readCard("new")).bytes[0], 2);
+});
+
+test("the cache and frame rate choices outlive a restart", async () => {
+  switches.cache = false;
+  switches.fps = 60;
+  await saveSwitches();
+  const { switches: restarted } = await import(
+    "../dist/profile/switches.js?restarted"
+  );
+  assert.deepEqual([restarted.cache, restarted.fps], [false, 60]);
 });

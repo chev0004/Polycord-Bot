@@ -12,6 +12,7 @@ process.env.PROFILE_TIMING_LOG = join(folder, "timing.jsonl");
 const { replyWithCard } = await import("../dist/profile/reply.js");
 const { cardRenderer } = await import("../dist/profile/renderer.js");
 const { switches } = await import("../dist/profile/switches.js");
+switches.cache = false;
 
 const requests = [];
 globalThis.fetch = async (url) => {
