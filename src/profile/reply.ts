@@ -10,8 +10,10 @@ import {
   polycordLink,
   polycordNotice,
 } from "../utils/polycord.js";
+import { cardKey, readCard, writeCard } from "./cache.js";
 import { lookupProfile } from "./lookup.js";
 import { cardRenderer } from "./renderer.js";
+import { switches } from "./switches.js";
 import { startTimer } from "./timing.js";
 import { record } from "./timingLog.js";
 
@@ -97,15 +99,18 @@ export const replyWithCard = async (
       console.error("View report failed:", errorMessage(error));
     });
 
-    const card = await cardRenderer
-      .render(
-        found.card,
-        target.displayAvatarURL({ extension: "png", size: 512 }),
-      )
-      .catch((error: unknown) => {
-        console.error("Card render failed:", errorMessage(error));
-        return null;
-      });
+    const avatarUrl = target.displayAvatarURL({ extension: "png", size: 512 });
+    const key = switches.cache ? cardKey(found.card, avatarUrl) : undefined;
+    const hit = key ? await readCard(key) : null;
+    timing.cache = key ? (hit ? "hit" : "miss") : "off";
+    const card = hit
+      ? { ...hit, queue: 0, avatar: "cached", phases: {} }
+      : await cardRenderer
+          .render(found.card, avatarUrl)
+          .catch((error: unknown) => {
+            console.error("Card render failed:", errorMessage(error));
+            return null;
+          });
     if (!card) {
       timing.outcome = "render-failed";
       return await handBack();
@@ -165,6 +170,10 @@ export const replyWithCard = async (
     }
     timing.delivery = delivery();
     timing.outcome = "sent";
+    if (key && !hit && card.avatar !== "timeout")
+      writeCard(key, card).catch((error: unknown) =>
+        console.error("Card cache write failed:", errorMessage(error)),
+      );
   } catch (error) {
     console.error("Card reply failed:", errorMessage(error));
     timing.outcome = "reply-failed";
