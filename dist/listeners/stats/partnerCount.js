@@ -3,7 +3,7 @@ import { createListener } from "../../utils/builders/listenerBuilder.js";
 import { errorMessage } from "../../utils/errorMessage.js";
 import { homeChannel } from "../../utils/homeGuild.js";
 import { polycordFetch } from "../../utils/polycord.js";
-const REFRESH_MS = 15 * 60 * 1000;
+const REFRESH_MS = 60 * 60 * 1000;
 const refresh = async (client, channelId) => {
     const response = await polycordFetch("/api/discovery?count=1");
     if (!response.ok)
